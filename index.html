@@ -122,6 +122,43 @@ if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("
 </script>
 <style>
 .wm{color:#ff2a2a!important;opacity:.85!important;font-size:clamp(.8rem,2.6vw,1.25rem)!important;text-shadow:0 0 3px #000,0 0 6px #000}
+/* ===== مشغل يوتيوب المحمي المخصص ===== */
+.player.ytp{background:#000;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.player.ytp .shield{display:none!important}
+.player.ytp .fsx{display:none!important}
+.player.ytp .wm{z-index:9}
+.modal:has(.player.ytp) #vFs{display:none}
+.ytp #ytMount,.ytp iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none!important}
+.ytl{position:absolute;inset:0;z-index:6;direction:ltr;color:#fff;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ytl.idle{cursor:none}
+.ytcover{position:absolute;inset:0;background:#000;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-weight:800;line-height:1.9;color:#d6d6ee;direction:rtl}
+.ytbig{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:74px;height:74px;border-radius:50%;background:rgba(15,15,30,.72);border:2px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-size:2rem;transition:opacity .2s}
+.yt-top,.yt-bot{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;padding:10px 12px;transition:opacity .25s}
+.yt-top{top:0;justify-content:space-between;background:linear-gradient(rgba(0,0,0,.7),transparent);padding-bottom:22px}
+.yt-bot{bottom:0;justify-content:space-between;background:rgba(10,10,22,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.ytl.idle .yt-top,.ytl.idle .yt-bot{opacity:0;pointer-events:none}
+.yt-l{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.yt-r{display:flex;align-items:center;gap:2px;flex:none}
+.ytb{background:rgba(15,15,30,.66);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.yti{background:none;border:0;color:#fff;font-size:1.25rem;width:36px;height:36px;cursor:pointer;line-height:1;padding:0;flex:none}
+.ytt{font-size:.8rem;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;color:#fff;flex:none}
+.ytr{-webkit-appearance:none;appearance:none;flex:1;min-width:40px;height:5px;border-radius:5px;outline:none;cursor:pointer;margin:0;--p:0%;background:linear-gradient(to right,#ef4444 var(--p),rgba(255,255,255,.28) var(--p))}
+.ytr::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;border:0}
+.ytr::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:0}
+.ytq,.ytsp{position:relative}
+.ytm{position:absolute;z-index:8;background:rgba(14,14,30,.96);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:4px;min-width:112px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.ytq .ytm{top:42px;left:0}
+.ytsp .ytm{bottom:44px;right:0}
+.ytm button{display:block;width:100%;background:none;border:0;color:#fff;font:inherit;font-size:.85rem;padding:7px 12px;border-radius:7px;cursor:pointer;text-align:center}
+.ytm button:hover{background:rgba(255,255,255,.12)}
+.ytm button.on{color:#F4B400;font-weight:800}
+@media(max-width:520px){.yt-top,.yt-bot{gap:6px;padding:8px}.ytb{padding:5px 9px;font-size:.78rem}.yti{width:32px;height:32px;font-size:1.1rem}.ytt{font-size:.7rem}.ytbig{width:60px;height:60px;font-size:1.6rem}}
+.ytup{margin-top:14px;padding:12px;border:1px dashed var(--blue,#0EA5E9);border-radius:12px}
+.ytprog{display:flex;align-items:center;gap:10px;margin-top:8px}
+.ytbar{flex:1;height:12px;border-radius:8px;background:var(--line);overflow:hidden}
+.ytbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#16a34a);transition:width .2s}
+.ytprog b{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+
 .player.pdfm{aspect-ratio:auto;height:min(82vh,900px);width:min(100%,900px)}
 .player.pdfm iframe{width:100%;height:100%;border:0;background:#fff}
 .player.pdfm .shield{width:72px;left:auto;right:0;height:56px;background:transparent}.player.pdfm .shield span{display:none}
@@ -1233,8 +1270,16 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
             <div style="flex:2;min-width:190px"><label for="nlUnit">اسم الباب</label><input id="nlUnit" list="nlUnits" autocomplete="off" maxlength="120" placeholder="اختر من الأبواب الموجودة أو اكتب اسم باب جديد"><datalist id="nlUnits"></datalist></div>
           </div>
           <label for="nlTitle">عنوان الحصة / المحاضرة</label><input id="nlTitle" maxlength="150" autocomplete="off">
-          <label for="nlVideo">رابط فيديو Rumble (رابط التضمين Embed أو الرابط العادي)</label><input id="nlVideo" autocomplete="off" placeholder="https://rumble.com/embed/v.../" style="direction:ltr;text-align:left">
+          <label for="nlVideo">رابط الفيديو: يوتيوب (watch / youtu.be / embed) أو Rumble</label><input id="nlVideo" autocomplete="off" placeholder="https://www.youtube.com/embed/... أو https://rumble.com/embed/v.../" style="direction:ltr;text-align:left">
           <p class="note" id="nlVidNote"></p>
+          <div class="ytup" id="ytUp">
+            <b>📁 رفع فيديو من الجهاز مباشرةً إلى يوتيوب (غير مدرج)</b>
+            <p class="note">اختر الصف واكتب اسم الباب وعنوان الحصة بالأعلى، ثم اضغط الزر واختر الفيديو: يُرفع من جهازك مباشرةً وتُضاف الحصة تلقائيًا وتظهر للطلاب في المشغل المحمي.</p>
+            <input type="file" id="ytFile" accept="video/*" class="hidden">
+            <button class="btn blue full" id="ytPick" type="button">📁 رفع فيديو من الجهاز مباشرةً</button>
+            <div class="ytprog hidden" id="ytProg"><div class="ytbar"><i id="ytFill"></i></div><b id="ytPct">0%</b></div>
+            <p class="note" id="ytMsg"></p>
+          </div>
           <label>مذكرة الحصة PDF (اختياري)</label>
           <input type="file" id="nlFile" accept="application/pdf" class="hidden">
           <button class="btn blue full" id="nlPick" type="button" style="margin-top:6px">📄 اختر ملف المذكرة (PDF) من الجهاز</button>
@@ -1662,7 +1707,9 @@ $("logoutBtn").onclick=()=>{store.del(K_SESS);CUR=null;let w=false;try{w=!!local
 
 /* ===================== المشغل والعلامة المائية ===================== */
 let wmTimer=null;
-const VIEW_LIMIT=3,viewKey=l=>String(CUR.grade)+"|"+String(l.video||l.t||"");
+function ytRaw(v){return String(v==null?"":v).replace(/^yt:/,"")}
+function isYt(v){return /^yt:/.test(String(v||""))}
+const VIEW_LIMIT=3,viewKey=l=>String(CUR.grade)+"|"+String(ytRaw(l.video)||l.t||"");
 function showBadge(rem,lim){const b=$("viewBadge");b.textContent=`👁️ المشاهدات المتبقية لك في هذه الحصة: ${rem} من ${Math.max(VIEW_LIMIT,Number(lim)||VIEW_LIMIT)}`;b.classList.toggle("zero",rem<=0);b.classList.remove("hidden")}
 function showUnl(){const b=$("viewBadge");b.textContent="♾️ حساب المطور: مشاهدات مفتوحة وغير محسوبة";b.classList.remove("zero","hidden")}
 function showBlock(t,msg,wa){$("vTitle").textContent=t;$("vBlockTxt").textContent=msg;$("vBlockWa").classList.toggle("hidden",!wa);$("vBlockWa").href=waLink(supportMsg()+"\n\nالمشكلة: الحصة «"+t+"» — "+msg);$("vBlock").classList.remove("hidden");$("vModal").classList.remove("hidden")}
@@ -1681,6 +1728,7 @@ async function openVideo(u){
 }
 function playVideo(u){
   $("vTitle").textContent=u.t;
+  if(isYt(u.video)){playYt(u);return}
   const f=document.createElement("iframe");
   f.src=`https://rumble.com/embed/${u.video}/`;   /* بدون allowfullscreen عمدًا: زر ملء الشاشة داخل Rumble يُعطَّل ويبقى زر المنصة (فتبقى العلامة المائية) */
   f.allow="autoplay; encrypted-media";f.setAttribute("referrerpolicy","strict-origin-when-cross-origin");
@@ -1695,7 +1743,7 @@ function moveWm(){
     el.style.top=(12+Math.random()*(i?21:35)+(i?45:0))+"%";
     el.style.left=(2+Math.random()*50)+"%"});
 }
-function closeVideo(){VP_CLOSING=true;setTimeout(()=>{VP_CLOSING=false},800);VP_FS=false;vpRemoveShield();clearInterval(wmTimer);$("vBlock").classList.add("hidden");$("viewBadge").classList.add("hidden");$("player").classList.remove("pdfm");exitFs();const f=$("player").querySelector("iframe");if(f)f.remove();$("vModal").classList.add("hidden")}
+function closeVideo(){ytDestroy();VP_CLOSING=true;setTimeout(()=>{VP_CLOSING=false},800);VP_FS=false;vpRemoveShield();clearInterval(wmTimer);$("vBlock").classList.add("hidden");$("viewBadge").classList.add("hidden");$("player").classList.remove("pdfm");exitFs();const f=$("player").querySelector("iframe");if(f)f.remove();$("vModal").classList.add("hidden")}
 $("vClose").onclick=closeVideo;
 /* ملء الشاشة: الحاوية الأب (المشغل + العلامة المائية + طبقة الحماية) */
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -1718,11 +1766,107 @@ function fsUi(){
   const pl=$("player"),on=inFs();
   pl.classList.toggle("isfs",on);$("vFs").textContent=on?"خروج من الشاشة الكاملة":"تكبير الشاشة الكاملة ⛶";
   if(!fsEl()){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(e){}}
-  moveWm();
+  moveWm();ytFsSync();
 }
 $("vFs").onclick=()=>inFs()?exitFs():enterFs();
 $("fsExit").onclick=closeVideo;
 document.addEventListener("fullscreenchange",fsUi);document.addEventListener("webkitfullscreenchange",fsUi);
+
+/* ===================== مشغل يوتيوب المحمي المخصص (YouTube IFrame API) ===================== */
+let YTP=null,YTT=null,YTIDLE=null,YTSEEK=false,YTWAS=false,YTSTARTED=false,YTAPI=null,YTQ="auto";
+function ytLoadApi(){
+  if(window.YT&&YT.Player)return Promise.resolve();
+  if(YTAPI)return YTAPI;
+  YTAPI=new Promise((ok,no)=>{
+    const prev=window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady=()=>{try{prev&&prev()}catch(e){}ok()};
+    const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";s.async=true;
+    s.onerror=()=>{YTAPI=null;no(new Error("load"))};document.head.appendChild(s);
+    setTimeout(()=>{if(!(window.YT&&YT.Player)){YTAPI=null;no(new Error("timeout"))}},15000);
+  });
+  return YTAPI;
+}
+const ytFmt=s=>{s=Math.max(0,Math.floor(Number(s)||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60,p=n=>String(n).padStart(2,"0");return(h?h+":":"")+p(m)+":"+p(c)};
+const YT_QL=[["auto","تلقائي"],["hd1080","1080p"],["hd720","720p"],["large","480p"],["medium","360p"]],YT_RL=[0.5,0.75,1,1.25,1.5,1.75,2];
+function ytBuild(){
+  const pl=$("player");pl.classList.add("ytp");
+  const mt=document.createElement("div");mt.id="ytMount";pl.prepend(mt);
+  const ov=document.createElement("div");ov.id="ytl";ov.className="ytl";
+  ov.innerHTML=`<div class="ytcover" id="ytCover"><span id="ytCoverTxt">⏳ جارٍ تحميل الفيديو…</span></div><div class="ytbig hidden" id="ytBig">▶️</div>
+<div class="yt-top"><div class="ytq"><button class="ytb" id="ytQBtn" type="button">⚙ الجودة: تلقائي</button><div class="ytm hidden" id="ytQMenu"></div></div><button class="ytb" id="ytFsB" type="button" title="ملء الشاشة" aria-label="ملء الشاشة">⛶</button></div>
+<div class="yt-bot"><div class="yt-l"><button class="yti" id="ytPlay" type="button" aria-label="تشغيل / إيقاف">▶️</button><input class="ytr" id="ytSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="التقدم"><span class="ytt" id="ytTime">00:00 / 00:00</span></div>
+<div class="yt-r"><button class="yti" id="ytVol" type="button" aria-label="الصوت">🔊</button><div class="ytsp"><button class="yti" id="ytMore" type="button" aria-label="سرعة التشغيل">⋮</button><div class="ytm hidden" id="ytSMenu"></div></div></div></div>`;
+  pl.appendChild(ov);
+  const g=id=>ov.querySelector("#"+id);
+  ov.oncontextmenu=e=>{e.preventDefault();return false};
+  const closeMenus=()=>{g("ytQMenu").classList.add("hidden");g("ytSMenu").classList.add("hidden")};
+  ov.addEventListener("pointerdown",e=>{YTWAS=ov.classList.contains("idle")});
+  ov.addEventListener("pointermove",e=>{if(e.pointerType==="mouse")ytWake()});
+  ov.addEventListener("click",e=>{
+    if(e.target.closest(".yt-top,.yt-bot")){ytWake();if(!e.target.closest(".ytm,#ytQBtn,#ytMore"))closeMenus();return}
+    closeMenus();if(YTWAS){YTWAS=false;ytWake();return}ytToggle();ytWake()});
+  g("ytPlay").onclick=ev=>{ev.stopPropagation();ytToggle();ytWake()};
+  g("ytFsB").onclick=ev=>{ev.stopPropagation();inFs()?exitFs():enterFs()};
+  g("ytVol").onclick=ev=>{ev.stopPropagation();if(!YTP||!YTP.isMuted)return;if(YTP.isMuted()){YTP.unMute();g("ytVol").textContent="🔊"}else{YTP.mute();g("ytVol").textContent="🔇"}};
+  g("ytQBtn").onclick=ev=>{ev.stopPropagation();const m=g("ytQMenu");g("ytSMenu").classList.add("hidden");
+    let av=[];try{av=YTP.getAvailableQualityLevels()||[]}catch(e){}
+    m.innerHTML=YT_QL.filter(x=>x[0]==="auto"||!av.length||av.indexOf(x[0])>-1).map(x=>`<button type="button" data-q="${x[0]}" class="${x[0]===YTQ?"on":""}">${x[1]}</button>`).join("");
+    m.classList.toggle("hidden")};
+  g("ytQMenu").onclick=ev=>{ev.stopPropagation();const b=ev.target.closest("[data-q]");if(b){ytSetQ(b.dataset.q);closeMenus()}};
+  g("ytMore").onclick=ev=>{ev.stopPropagation();const m=g("ytSMenu");g("ytQMenu").classList.add("hidden");
+    let cur=1;try{cur=YTP.getPlaybackRate()}catch(e){}
+    m.innerHTML=YT_RL.map(r=>`<button type="button" data-r="${r}" class="${r===cur?"on":""}">${r}x${r===1?" (عادي)":""}</button>`).join("");
+    m.classList.toggle("hidden")};
+  g("ytSMenu").onclick=ev=>{ev.stopPropagation();const b=ev.target.closest("[data-r]");if(b){try{YTP.setPlaybackRate(Number(b.dataset.r))}catch(e){}closeMenus()}};
+  const sk=g("ytSeek");
+  sk.addEventListener("input",()=>{YTSEEK=true;sk.style.setProperty("--p",sk.value/10+"%");try{g("ytTime").textContent=ytFmt(YTP.getDuration()*sk.value/1000)+" / "+ytFmt(YTP.getDuration())}catch(e){}ytWake()});
+  sk.addEventListener("change",()=>{try{YTP.seekTo(YTP.getDuration()*sk.value/1000,true)}catch(e){}YTSEEK=false});
+  sk.addEventListener("click",e=>e.stopPropagation());
+}
+function ytSetQ(q){
+  YTQ=q;if(!YTP)return;let t=0;try{t=YTP.getCurrentTime()}catch(e){}
+  try{if(q==="auto"){YTP.setPlaybackQuality("default")}else{YTP.setPlaybackQuality(q);if(YTP.setPlaybackQualityRange)YTP.setPlaybackQualityRange(q,q)}}catch(e){}
+  try{YTP.seekTo(t,true)}catch(e){}
+  const b=$("ytQBtn");if(b)b.textContent="⚙ الجودة: "+(YT_QL.find(x=>x[0]===q)||[0,"تلقائي"])[1];
+}
+function ytToggle(){if(!YTP||!YTP.getPlayerState)return;const st=YTP.getPlayerState();if(st===1||st===3)YTP.pauseVideo();else{if(st===0)YTP.seekTo(0,true);YTP.playVideo()}}
+function ytWake(){const ov=$("ytl");if(!ov)return;ov.classList.remove("idle");clearTimeout(YTIDLE);
+  YTIDLE=setTimeout(()=>{const o=$("ytl");if(!o)return;let st=-1;try{st=YTP.getPlayerState()}catch(e){}
+    if((st===1||st===3)&&!YTSEEK&&!o.querySelector(".ytm:not(.hidden)"))o.classList.add("idle")},3200)}
+function ytTick(){
+  if(!YTP||!YTP.getCurrentTime||!$("ytl"))return;
+  const d=YTP.getDuration()||0,t=YTP.getCurrentTime()||0;
+  if(!YTSEEK){const sk=$("ytSeek");sk.value=d?Math.round(t/d*1000):0;sk.style.setProperty("--p",sk.value/10+"%");$("ytTime").textContent=ytFmt(t)+" / "+ytFmt(d)}
+}
+function ytState(e){
+  const ov=$("ytl");if(!ov)return;const st=e.data,pb=$("ytPlay"),big=$("ytBig"),cv=$("ytCover");
+  if(st===1){YTSTARTED=true;cv.classList.add("hidden");big.classList.add("hidden");pb.textContent="⏸️";ytWake()}
+  else if(st===2){pb.textContent="▶️";big.classList.remove("hidden");ov.classList.remove("idle");clearTimeout(YTIDLE)}
+  else if(st===0){pb.textContent="▶️";$("ytCoverTxt").textContent="✔ انتهى الفيديو — اضغط ▶️ للإعادة";cv.classList.remove("hidden");big.classList.remove("hidden");ov.classList.remove("idle");clearTimeout(YTIDLE)}
+}
+function ytReady(){
+  try{YTP.playVideo()}catch(e){}
+  setTimeout(()=>{if(!YTSTARTED&&$("ytl")){$("ytCoverTxt").textContent="اضغط ▶️ لتشغيل الفيديو";$("ytBig").classList.remove("hidden")}},2500);
+  YTT=setInterval(ytTick,250);ytWake();
+}
+function ytFail(msg){const c=$("ytCover");if(!c)return;c.classList.remove("hidden");$("ytCoverTxt").textContent=msg;const b=$("ytBig");if(b)b.classList.add("hidden")}
+function ytError(e){ytFail("تعذّر تشغيل الفيديو. إن كان قد رُفع للتو فقد يحتاج يوتيوب بضع دقائق لمعالجته — أعد المحاولة بعد قليل، وإن استمرت المشكلة تواصل مع الدعم الفني. (رمز "+e.data+")")}
+async function playYt(u){
+  ytBuild();setWm();moveWm();wmTimer=setInterval(moveWm,4000);$("vModal").classList.remove("hidden");
+  try{await ytLoadApi()}catch(e){ytFail("تعذّر تحميل المشغل. تحقق من الإنترنت ثم أعد فتح الحصة.");return}
+  if(!$("ytl"))return;
+  const pv={controls:0,disablekb:1,fs:0,rel:0,modestbranding:1,iv_load_policy:3,playsinline:1,cc_load_policy:0,autoplay:1};
+  if(/^https?:/.test(location.origin))pv.origin=location.origin;
+  YTP=new YT.Player("ytMount",{host:"https://www.youtube-nocookie.com",videoId:ytRaw(u.video),width:"100%",height:"100%",playerVars:pv,events:{onReady:ytReady,onStateChange:ytState,onError:ytError}});
+}
+function ytFsSync(){const b=$("ytFsB");if(b){const on=inFs();b.title=on?"خروج من ملء الشاشة":"ملء الشاشة";b.textContent=on?"✕":"⛶"}}
+function ytDestroy(){
+  clearInterval(YTT);clearTimeout(YTIDLE);YTT=null;
+  try{YTP&&YTP.destroy&&YTP.destroy()}catch(e){}
+  YTP=null;YTSTARTED=false;YTSEEK=false;YTQ="auto";
+  const pl=$("player");if(pl)pl.classList.remove("ytp");
+  [$("ytl"),$("ytMount")].forEach(x=>x&&x.remove());
+}
 
 /* ===================== الحماية داخل الصفحة ===================== */
 document.addEventListener("contextmenu",e=>e.preventDefault());
@@ -1757,9 +1901,11 @@ $("tClose").onclick=closeAdmin;$("tCloseTop").onclick=closeAdmin;
 const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
 /* يقبل: رابط تضمين Rumble، أو كود iframe كاملًا، أو معرّف التضمين (مثل v5abc12). غير ذلك يُرجع "" */
 const vidId=v=>{v=String(v==null?"":v).trim();if(!v)return"";
-  let m=/rumble\.com\/embed\/(v(?=[a-z0-9]*\d)[a-z0-9]+)/i.exec(v);if(m)return m[1];
+  let m=/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|shorts\/|live\/|v\/|watch\?(?:[^#\s"']*&)?v=)|youtu\.be\/)([\w-]{11})(?![\w-])/i.exec(v);if(m)return"yt:"+m[1];
+  m=/^yt:([\w-]{11})$/.exec(v);if(m)return v;
+  m=/rumble\.com\/embed\/(v(?=[a-z0-9]*\d)[a-z0-9]+)/i.exec(v);if(m)return m[1];
   m=/^(v(?=[a-z0-9]*\d)[a-z0-9]{3,14})$/i.exec(v);return m?m[1]:""};
-const LF=[["t","عنوان الحصة"],["video","رابط تضمين Rumble أو معرّف التضمين v... (من Share ← Embed)"],["pdf","رابط مذكرة الحصة PDF"],["quiz","رابط اختبار الحصة"]];
+const LF=[["t","عنوان الحصة"],["video","رابط يوتيوب (watch / embed) أو رابط تضمين Rumble أو معرّف v..."],["pdf","رابط مذكرة الحصة PDF"],["quiz","رابط اختبار الحصة"]];
 const gU=()=>DATA[$("edGrade").value].units;
 function renderEd(){
   $("edList").innerHTML=gU().map((u,i)=>`<div class="ed"><div class="edh"><b>${bLabel(i)}</b><button class="btn ghost" type="button" data-delu="${i}">حذف الباب</button></div>
@@ -2245,7 +2391,7 @@ function nlVid(v){v=String(v||"").trim();if(!v)return{id:""};
   const id=vidId(v);if(id)return{id};
   const m=/rumble\.com\/(v(?=[a-z0-9]*\d)[a-z0-9]{3,14})(?:[-.\/?#]|$)/i.exec(v);
   return m?{id:m[1],conv:true}:{id:null}}
-const nlEmbed=id=>id?"https://rumble.com/embed/"+id+"/":"";
+const nlEmbed=id=>id?(isYt(id)?"https://www.youtube.com/embed/"+ytRaw(id):"https://rumble.com/embed/"+id+"/"):"";
 const nlUrlOk=v=>!v||/^https?:\/\/\S+$/i.test(v);
 const nlB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const x=String(r.result);ok(x.slice(x.indexOf(",")+1))};r.onerror=()=>no(new Error("read"));r.readAsDataURL(f)});
 const nlErrTxt=c=>({unauthorized:"رُفض الطلب، أعد تسجيل دخول المعلم",network:"تعذّر الاتصال بالخادم (إن كان الملف كبيرًا جرّب ملفًا أصغر أو الصق الرابط)",bad_pdf:"الملف المرفوع ليس PDF صالحًا",too_big:"حجم الملف أكبر من المسموح",missing:"بيانات ناقصة: الصف والباب والعنوان مطلوبة",no_sheet:"لم يُعثر على ورقة الحصص في الجدول، راجع LESSONS_SHEET في Code.gs",busy:"الخادم مشغول، حاول بعد لحظات",not_found:"الحصة غير موجودة في الجدول (حصة مدمجة في الملف)"}[c]||("تعذّر التنفيذ"+(c?" ("+c+")":"")+". تأكد من إضافة كود Code.gs الجديد ونشره كإصدار جديد."));
@@ -2266,13 +2412,13 @@ $("nlFile").onchange=()=>{const f=$("nlFile").files[0],e=$("nlErr");e.textConten
   nlPickedFile(f||null)};
 $("nlFileClear").onclick=()=>{$("nlFile").value="";nlPickedFile(null)};
 $("nlVideo").addEventListener("input",()=>{const v=$("nlVideo").value.trim(),r=nlVid(v),n=$("nlVidNote");$("nlVideo").classList.toggle("bad",r.id===null);
-  n.textContent=!v?"":r.id===null?"رابط غير مفهوم: استخدم رابط Embed من Rumble (Share ← Embed) أو رابط الفيديو العادي.":r.conv?"تم التحويل تلقائيًا إلى: "+nlEmbed(r.id)+" — إن لم يعمل الفيديو استخدم رابط Embed من Rumble.":"✓ رابط تضمين صالح."});
+  n.textContent=!v?"":r.id===null?"رابط غير مفهوم: الصق رابط يوتيوب (watch / youtu.be / embed) أو رابط Rumble.":r.conv?"تم التحويل تلقائيًا إلى: "+nlEmbed(r.id)+" — إن لم يعمل الفيديو استخدم رابط Embed من Rumble.":(isYt(r.id)?"✓ رابط يوتيوب صالح — يعمل في المشغل المحمي المخصص.":"✓ رابط تضمين صالح.")});
 $("nlSave").onclick=async()=>{
   if(nlBusy)return;
   const g=$("nlGrade").value,unit=$("nlUnit").value.trim(),title=$("nlTitle").value.trim(),quiz=$("nlQuiz").value.trim(),purl=$("nlPdfUrl").value.trim(),f=$("nlFile").files[0],vr=nlVid($("nlVideo").value),er=$("nlErr"),ms=$("nlMsg");
   er.textContent="";ms.textContent="";
   if(!unit||!title){er.textContent="اكتب اسم الباب وعنوان الحصة";return}
-  if(vr.id===null){er.textContent="رابط فيديو Rumble غير صالح";return}
+  if(vr.id===null){er.textContent="رابط الفيديو غير صالح (يوتيوب أو Rumble)";return}
   if(!nlUrlOk(purl)||!nlUrlOk(quiz)){er.textContent="الروابط يجب أن تبدأ بـ https://";return}
   if(!STUDENTS_API_URL){er.textContent="اربط STUDENTS_API_URL أولًا";return}
   if(!ADMIN_PASS){er.textContent="أعد تسجيل دخول المعلم";return}
@@ -2290,13 +2436,63 @@ $("nlSave").onclick=async()=>{
     ms.style.color="#22c55e";ms.textContent="✓ تمت إضافة الحصة"+(f?" ورفع المذكرة":"")+" وحفظها في الجدول وظهرت في المنصة. تظهر للطلاب الآخرين خلال دقائق بعد تحديث نشر الجدول.";
   }catch(e){er.textContent="تعذّر قراءة الملف أو إرساله، حاول مرة أخرى"}
   finally{nlBusySet(false)}};
+/* ===================== رفع الفيديو من جهاز المعلم إلى يوتيوب مباشرةً ===================== */
+const YT_CHUNK=8*1024*1024;let ytUpBusy=false;
+const ytUpErr=c=>({unauthorized:"رُفض الطلب، أعد تسجيل دخول المعلم",network:"تعذّر الاتصال بالخادم",no_api:"اربط STUDENTS_API_URL أولًا",yt_scope:"صلاحية يوتيوب غير ممنوحة للسكربت (راجع appsscript.json ثم شغّل authYouTubeNow وانشر إصدارًا جديدًا)",yt_api_off:"فعّل YouTube Data API v3 في مشروع Google Cloud المربوط بالسكربت",yt_quota:"استنفدت حصة يوتيوب اليومية للرفع، حاول غدًا",yt_channel:"حساب جوجل لا يملك قناة يوتيوب، أنشئ قناة أولًا",yt_bad:"الملف ليس فيديو صالحًا"}[c]||("تعذّر بدء الرفع"+(c?" ("+c+")":"")));
+function ytSetPct(p){p=Math.max(0,Math.min(100,Math.floor(p)));$("ytFill").style.width=p+"%";$("ytPct").textContent=p+"%"}
+function ytPutChunk(url,blob,start,total,onp){return new Promise(res=>{const x=new XMLHttpRequest();x.open("PUT",url);
+  x.setRequestHeader("Content-Range","bytes "+start+"-"+(start+blob.size-1)+"/"+total);
+  x.upload.onprogress=e=>{if(e.lengthComputable)onp(start+e.loaded)};
+  x.onload=()=>res({s:x.status,t:x.responseText,r:x.getResponseHeader("Range")});x.onerror=()=>res({s:0});x.ontimeout=()=>res({s:0});x.send(blob)})}
+function ytQueryPos(url,total){return new Promise(res=>{const x=new XMLHttpRequest();x.open("PUT",url);x.setRequestHeader("Content-Range","bytes */"+total);
+  x.onload=()=>{const m=/bytes=0-(\d+)/.exec(x.getResponseHeader("Range")||"");res({s:x.status,t:x.responseText,pos:m?+m[1]+1:0})};x.onerror=()=>res({s:0});x.send()})}
+async function ytUploadFile(file,url,onp){
+  const total=file.size;let pos=0,fails=0,guard=0;
+  for(;;){
+    const end=Math.min(pos+YT_CHUNK,total),r=await ytPutChunk(url,file.slice(pos,end),pos,total,onp);
+    if(r.s===200||r.s===201){try{const j=JSON.parse(r.t);return j&&j.id?j:null}catch(e){return null}}
+    if(r.s===308){fails=0;const m=/bytes=0-(\d+)/.exec(r.r||"");pos=m?+m[1]+1:end;if(pos>=total&&++guard>3)return null;continue}
+    if(r.s>=400&&r.s<500&&r.s!==408&&r.s!==429)return null;
+    if(++fails>6)return null;
+    await new Promise(k=>setTimeout(k,Math.min(15000,1000*fails*fails)));
+    const q=await ytQueryPos(url,total);
+    if(q.s===200||q.s===201){try{const j=JSON.parse(q.t);return j&&j.id?j:null}catch(e){return null}}
+    if(q.s===308)pos=q.pos;
+  }
+}
+$("ytPick").onclick=()=>{if(!ytUpBusy&&!nlBusy)$("ytFile").click()};
+$("ytFile").onchange=async()=>{
+  const f=$("ytFile").files[0];if(!f)return;
+  const er=$("nlErr"),ms=$("ytMsg");er.textContent="";ms.textContent="";ms.style.color="";
+  const g=$("nlGrade").value,unit=$("nlUnit").value.trim(),title=$("nlTitle").value.trim();
+  if(!(f.type||"").startsWith("video/")&&!/\.(mp4|mov|m4v|webm|mkv|avi|3gp)$/i.test(f.name)){er.textContent="اختر ملف فيديو فقط";$("ytFile").value="";return}
+  if(!unit||!title){er.textContent="اختر الصف واكتب اسم الباب وعنوان الحصة أولًا ثم اختر الفيديو";$("ytFile").value="";return}
+  if(!STUDENTS_API_URL){er.textContent="اربط STUDENTS_API_URL أولًا";$("ytFile").value="";return}
+  if(!ADMIN_PASS){er.textContent="أعد تسجيل دخول المعلم";$("ytFile").value="";return}
+  ytUpBusy=true;let hand=false;$("ytPick").disabled=true;$("ytProg").classList.remove("hidden");ytSetPct(0);
+  nlBusySet(true,"جارٍ رفع الفيديو إلى يوتيوب... لا تغلق الصفحة حتى يكتمل");
+  try{
+    const gl={1:"1ث",2:"2ث",3:"3ث",4:"2 بكالوريا"}[g]||g;
+    const r=await api("initYouTubeResumableUpload",{adminPass:ADMIN_PASS,title:gl+" — "+unit+" — "+title,grade:g,fileSize:f.size,mime:f.type||"video/mp4",origin:location.origin});
+    if(!r||!r.ok||!r.uploadUrl){er.textContent=ytUpErr(r&&r.error)+(r&&r.detail?" — "+String(r.detail).slice(0,160):"");return}
+    const j=await ytUploadFile(f,r.uploadUrl,b=>ytSetPct(Math.min(99,b/f.size*100)));
+    if(!j){er.textContent="تعذّر إكمال رفع الفيديو (انقطاع أو رفض من يوتيوب). تأكد من الاتصال وحاول مرة أخرى. إن تكرر الخطأ فغالبًا المتصفح حُجب من CORS: افتح المنصة من رابطها الأساسي (https) لا من داخل إطار.";return}
+    ytSetPct(100);
+    $("nlVideo").value="https://www.youtube.com/embed/"+j.id;$("nlVideo").dispatchEvent(new Event("input"));
+    const priv=j.status&&j.status.privacyStatus==="private";
+    ms.style.color=priv?"#f59e0b":"#22c55e";
+    ms.textContent=priv?"⚠️ اكتمل الرفع لكن يوتيوب جعل الفيديو «خاصًا» (مشروع API غير موثّق) فلن يعمل للطلاب حتى تغيّره إلى «غير مدرج» من YouTube Studio أو توثّق المشروع.":"✓ اكتمل رفع الفيديو (غير مدرج). قد يحتاج يوتيوب بضع دقائق لمعالجته قبل أن يعمل للطلاب. جارٍ إضافة الحصة...";
+    nlBusySet(false);hand=true;$("nlSave").click();
+  }catch(e){er.textContent="حدث خطأ أثناء الرفع، حاول مرة أخرى"}
+  finally{ytUpBusy=false;$("ytPick").disabled=false;$("ytFile").value="";if(!hand)nlBusySet(false);setTimeout(()=>{if(!ytUpBusy)$("ytProg").classList.add("hidden")},4000)}
+};
 $("nlList").addEventListener("click",e=>{
   const b=e.target.closest("[data-nd]");if(!b||nlBusy)return;
   armed(b,async()=>{
     const [i,j]=b.dataset.nd.split("-").map(Number),g=$("nlGrade").value,u=DATA[g].units[i],l=u&&u.lessons[j],ms=$("nlMsg");if(!l)return;
     nlBusySet(true,"جارٍ حذف الحصة من الجدول...");ms.textContent="";$("nlErr").textContent="";
     try{
-      const r=await api("delLesson",{adminPass:ADMIN_PASS,grade:g,id:l.id||"",unit:u.t,title:l.t,video:l.video||""});
+      const r=await api("delLesson",{adminPass:ADMIN_PASS,grade:g,id:l.id||"",unit:u.t,title:l.t,video:ytRaw(l.video)});
       if(!r||(!r.ok&&r.error!=="not_found")){$("nlErr").textContent=nlErrTxt(r&&r.error);return}
       NL_OV.del.push({ts:Date.now(),g:+g,id:l.id||"",unit:u.t,t:l.t});nlSaveOv();
       u.lessons.splice(j,1);if(!u.lessons.length)DATA[g].units.splice(i,1);
@@ -2660,7 +2856,7 @@ $("nlList").addEventListener("change",async e=>{
   const s=e.target.closest("[data-nr]");if(!s||nlBusy)return;
   const [i,j]=s.dataset.nr.split("-").map(Number),g=$("nlGrade").value,u=DATA[g].units[i],l=u&&u.lessons[j],ms=$("nlMsg");if(!l)return;
   s.disabled=true;$("nlErr").textContent="";ms.textContent="";
-  const r=await api("setLessonReq",{adminPass:ADMIN_PASS,grade:g,id:l.id||"",unit:u.t,title:l.t,video:l.video||"",req:s.value});
+  const r=await api("setLessonReq",{adminPass:ADMIN_PASS,grade:g,id:l.id||"",unit:u.t,title:l.t,video:ytRaw(l.video),req:s.value});
   s.disabled=false;
   if(!r||!r.ok){$("nlErr").textContent=nlErrTxt(r&&r.error);s.value=l.req||"";return}
   l.req=s.value;rqSet(g,u,l,l.req);nlRerender();
@@ -2779,7 +2975,7 @@ $("hwSave").onclick=async()=>{
     let note="";
     if($("hwLockV").checked&&f){
       if(!f.l.req||String(f.l.req).charAt(0)==="H"){
-        const q=await api("setLessonReq",{adminPass:ADMIN_PASS,grade:g,id:f.l.id||"",unit:f.u.t,title:f.l.t,video:f.l.video||"",req:r.id});
+        const q=await api("setLessonReq",{adminPass:ADMIN_PASS,grade:g,id:f.l.id||"",unit:f.u.t,title:f.l.t,video:ytRaw(f.l.video),req:r.id});
         if(q&&q.ok){f.l.req=r.id;rqSet(g,f.u,f.l,r.id);note=" وقُفل فيديو المحاضرة حتى تسليمه."}
         else note=" (تعذّر تسجيل القفل في الجدول، لكن القفل يعمل من واجهة الطالب).";
       }else note=" المحاضرة مرتبطة بامتحان مطلوب لفتحها، لذا القفل بالواجب يعمل من واجهة الطالب فقط.";
