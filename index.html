@@ -17,15 +17,19 @@ html.lab-lock body>*:not(#labLock){display:none!important}
 #labLock .lk-err{color:#ff6b6b;font-size:.85rem;min-height:1.4em}
 #labLock .lk-webbtn{padding:12px 18px;border:1px solid #6366f1;border-radius:12px;background:#1b1950;color:#fff;font:inherit;cursor:pointer;max-width:92%}
 #labLock .lk-webbtn:hover{background:#27247a}
+#labLock .lk-tg{display:none;text-decoration:none;background:#229ED9;text-align:center}
+#labLock .lk-tg.on{display:block}
+#labLock .lk-cd{display:none;font-size:.85rem;color:#c4b5fd}
+#labLock .lk-cd.on{display:block}
 </style>
 <script>
 /* قفل الوصول: المنصة تعمل داخل تطبيق الأندرويد (ElMaamalAndroidApp) فقط.
-   فتح المطور من الكمبيوتر: 5 ضغطات على الأيقونة أو الزر الخفي بالزاوية ثم كلمة سر المطور (يتحقق منها الخادم، ولا تُخزَّن في الصفحة).
+   من الكمبيوتر/المتصفح: دخول برقم الهاتف فقط (الطلاب المصرّح لهم + المطور) ثم تأكيد التليجرام (@elmaamal_app_bot).
    ملاحظة: LAB_LOCK_API يجب أن يطابق STUDENTS_API_URL في السكربت الرئيسي. */
 var LAB_LOCK_API="https://script.google.com/macros/s/AKfycbzXv1yvuaCTbOg_-JyynNYncbaX0J-Dse1QPasDFdKQ0IytelviR2Kg2A1YoZ9gCx3I/exec";
 var LAB_LOCK_PHONE="01009069893",LAB_LOCK_KEY="lab_dev_unlock",LAB_LOCK_TTL=24*3600*1000;
-/* دخول الطلاب المصرّح لهم (allowWeb) من الكمبيوتر/المتصفح: يتحقق الخادم من الحساب، وتبقى الصلاحية سارية 7 أيام ما دامت الجلسة محفوظة */
-var LAB_WEB_KEY="lab_web_ok",LAB_WEB_TTL=7*24*3600*1000,LAB_SESS_KEY="lab_session";
+var LAB_WEB_KEY="lab_web_ok",LAB_WEB_TTL=7*24*3600*1000,LAB_SESS_KEY="lab_session",LAB_ADM_KEY="lab_dev_pw";
+var LAB_TG_BOT="https://t.me/elmaamal_app_bot";
 var LAB_WEB_DENIED="🔒 غير مصرح لحسابك بالدخول من الكمبيوتر — تواصل مع إدارة المنصة أو استخدم تطبيق الأندرويد";
 (function(){
   var app=false,dev=false,web=false;
@@ -33,77 +37,95 @@ var LAB_WEB_DENIED="🔒 غير مصرح لحسابك بالدخول من الك
   try{var ts=Number(localStorage.getItem(LAB_LOCK_KEY)||0);dev=ts>0&&Date.now()-ts<LAB_LOCK_TTL}catch(e){}
   try{var w=JSON.parse(localStorage.getItem(LAB_WEB_KEY)||"null"),ss=JSON.parse(localStorage.getItem(LAB_SESS_KEY)||"null");
     web=!!(w&&w.code&&Date.now()-Number(w.ts)<LAB_WEB_TTL&&ss&&ss.code===w.code)}catch(e){}
-  window.__LAB_WEB__=!app;            /* أي دخول من خارج التطبيق يُعلِم الخادم (web:true) ليتحقق من allowWeb */
+  window.__LAB_WEB__=!app;
   window.__LAB_LOCK__=!(app||dev||web);
   if(!window.__LAB_LOCK__)return;
   document.documentElement.classList.add("lab-lock");
   document.addEventListener("DOMContentLoaded",function(){
     var d=document.createElement("div");d.id="labLock";d.dir="rtl";
-    d.innerHTML='<div class="lk-ic" id="lkIc">🧪</div>'+
+    d.innerHTML='<div class="lk-ic">🧪</div>'+
       '<div class="lk-t">🔒 هذه المنصة متاحة حصريًا عبر تطبيق «منصة المعمل» للأندرويد — حمّل التطبيق من جروب التليجرام الرسمي للدكتور بيتر مجدي</div>'+
-      '<button class="lk-webbtn" id="lkWebBtn" type="button">💻 دخول الطلاب المصرّح لهم بالكمبيوتر</button>'+
-      '<div class="lk-box" id="lkWebBox"><input id="lkWid" type="text" placeholder="كود الطالب أو رقم الهاتف" autocomplete="username"><input id="lkWpw" type="password" placeholder="كلمة المرور" autocomplete="current-password"><button class="lk-go" id="lkWgo" type="button">دخول</button><div class="lk-err" id="lkWerr"></div></div>'+
-      '<div class="lk-box" id="lkBox"><input id="lkPw" type="password" placeholder="كلمة سر المطور" autocomplete="off"><button class="lk-go" id="lkGo" type="button">فتح</button><div class="lk-err" id="lkErr"></div></div>'+
-      '<button class="lk-dev" id="lkDev" type="button" aria-label="دخول المطور">•</button>';
+      '<button class="lk-webbtn" id="lkWebBtn" type="button">💻 دخول بالكمبيوتر برقم الهاتف</button>'+
+      '<div class="lk-box" id="lkWebBox"><input id="lkPh" type="tel" inputmode="numeric" maxlength="11" placeholder="📱 رقم هاتفك المكون من 11 رقم" autocomplete="tel">'+
+      '<button class="lk-go" id="lkGo" type="button">🚀 متابعة / تسجيل الدخول</button>'+
+      '<a class="lk-go lk-tg" id="lkTg" target="_blank" rel="noopener">✈️ افتح بوت التليجرام (@elmaamal_app_bot) وشارك رقمك</a>'+
+      '<div class="lk-cd" id="lkCd"></div><div class="lk-err" id="lkErr"></div></div>';
     document.body.appendChild(d);
-    var box=document.getElementById("lkBox"),pw=document.getElementById("lkPw"),er=document.getElementById("lkErr"),taps=0,tt=0,busy=false;
-    function show(){box.classList.add("on");pw.focus()}
-    document.getElementById("lkIc").onclick=function(){taps++;clearTimeout(tt);tt=setTimeout(function(){taps=0},1500);if(taps>=5){taps=0;show()}};
-    document.getElementById("lkDev").onclick=show;
-    function go(){
-      if(busy)return;var p=pw.value.trim();if(!p){er.textContent="اكتب كلمة السر";return}
-      busy=true;er.textContent="جارٍ التحقق...";
-      fetch(LAB_LOCK_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"adminLogin",phone:LAB_LOCK_PHONE,password:p})})
-        .then(function(r){return r.json()})
-        .then(function(j){
-          if(j&&j.ok&&j.role==="dev"){try{localStorage.setItem(LAB_LOCK_KEY,String(Date.now()))}catch(e){}location.reload()}
-          else{er.textContent="كلمة السر غير صحيحة";busy=false}
-        })
-        .catch(function(){er.textContent="تعذّر الاتصال بالخادم";busy=false});
-    }
-    document.getElementById("lkGo").onclick=go;
-    pw.addEventListener("keydown",function(e){if(e.key==="Enter")go()});
-
-    /* ---- دخول الطالب المصرّح له بالكمبيوتر ---- */
-    var wBox=document.getElementById("lkWebBox"),wId=document.getElementById("lkWid"),wPw=document.getElementById("lkWpw"),wEr=document.getElementById("lkWerr"),wBusy=false;
-    function wShow(){wBox.classList.add("on");wId.focus()}
-    document.getElementById("lkWebBtn").onclick=wShow;
+    var g=function(i){return document.getElementById(i)};
+    var box=g("lkWebBox"),ph=g("lkPh"),go=g("lkGo"),tg=g("lkTg"),cd=g("lkCd"),er=g("lkErr"),busy=false,tm=null,pl=null,run=0;
+    g("lkWebBtn").onclick=function(){box.classList.add("on");ph.focus()};
     function devId(){
       try{var x=localStorage.getItem("lab_device_id");if(x&&/^[\w-]{16,64}$/.test(x))return x;
         var a="";for(var i=0;i<32;i++)a+=Math.floor(Math.random()*16).toString(16);
         x="d-"+a;localStorage.setItem("lab_device_id",x);return x}catch(e){return "d-tmp-web-"+navigator.userAgent.length}
     }
-    function wGo(){
-      if(wBusy)return;var id=wId.value.trim(),p=wPw.value;
-      if(!id||!p){wEr.textContent="اكتب كود الطالب أو رقم الهاتف وكلمة المرور";return}
-      wBusy=true;wEr.textContent="جارٍ التحقق...";
-      fetch(LAB_LOCK_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"login",id:id,password:p,deviceId:devId(),web:true})})
-        .then(function(r){return r.json()})
-        .then(function(j){
-          if(j&&j.ok&&j.student&&j.allowWeb===true){
-            var st=j.student,sess={name:st.name,phone:st.phone,parent:st.parent,mail:st.mail,grade:String(st.grade),code:st.code,dev:0,avatar:""};
-            try{
-              localStorage.setItem(LAB_SESS_KEY,JSON.stringify(sess));
-              localStorage.setItem("lab_has_acct","1");
-              localStorage.setItem(LAB_WEB_KEY,JSON.stringify({code:st.code,ts:Date.now()}));
-            }catch(e){wEr.textContent="تعذّر حفظ الجلسة: فعّل التخزين في المتصفح";wBusy=false;return}
-            location.reload();return;
+    function post(b){b.web=true;b.deviceId=devId();
+      return fetch(LAB_LOCK_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(b)}).then(function(r){return r.json()})}
+    function stop(){clearInterval(tm);clearTimeout(pl);tm=pl=null;run++;cd.classList.remove("on")}
+    function again(t){stop();er.textContent=t;busy=false;go.disabled=false;go.textContent="🔁 إعادة المحاولة"}
+    function finish(j){
+      stop();
+      var st=j.student||j.profile||{},tok=j.adminToken||"";
+      try{
+        if(tok){
+          sessionStorage.setItem(LAB_ADM_KEY,tok);localStorage.setItem(LAB_ADM_KEY,tok);
+          localStorage.setItem(LAB_LOCK_KEY,String(Date.now()));
+          if(j.role!=="assistant"){
+            localStorage.setItem(LAB_SESS_KEY,JSON.stringify({name:"Ahmed Mohamed",phone:LAB_LOCK_PHONE,parent:st.parent||"",mail:st.mail||"",grade:String(st.grade||"3"),code:st.code||"DEV",dev:1,avatar:""}));
+            localStorage.setItem("lab_has_acct","1");
           }
-          var e=j&&j.error;
-          wEr.textContent=(e==="web_not_allowed"||(j&&j.ok&&j.allowWeb!==true))?LAB_WEB_DENIED
-            :e==="not_active"?"حسابك بانتظار تفعيل المستر."
-            :e==="not_verified"?"أكمل تأكيد حسابك (التليجرام + البريد) من التطبيق أولًا."
-            :e==="banned_screenshot"?"🚫 حسابك محظور بسبب مخالفة التصوير — تواصل مع المستر لفك الحظر."
-            :e==="maintenance"?"🛠️ المنصة في وضع الصيانة مؤقتًا."
-            :"بيانات الدخول غير صحيحة";
-          wBusy=false;
-        })
-        .catch(function(){wEr.textContent="تعذّر الاتصال بالخادم";wBusy=false});
+        }else{
+          if(j.allowWeb===false){again(LAB_WEB_DENIED);return}
+          if(!st.code){again("تعذّر إكمال الدخول، حاول مرة أخرى");return}
+          localStorage.setItem(LAB_SESS_KEY,JSON.stringify({name:st.name,phone:st.phone,parent:st.parent,mail:st.mail,grade:String(st.grade),code:st.code,dev:0,avatar:""}));
+          localStorage.setItem("lab_has_acct","1");
+          localStorage.setItem(LAB_WEB_KEY,JSON.stringify({code:st.code,ts:Date.now()}));
+        }
+      }catch(e){again("تعذّر حفظ الجلسة: فعّل التخزين في المتصفح");return}
+      location.reload();
     }
-    document.getElementById("lkWgo").onclick=wGo;
-    [wId,wPw].forEach(function(el){el.addEventListener("keydown",function(e){if(e.key==="Enter")wGo()})});
-    /* رسالة سبب الطرد (مثلًا سحب الصلاحية أثناء التصفح) */
-    try{var m=sessionStorage.getItem("lab_web_denied");if(m){sessionStorage.removeItem("lab_web_denied");wShow();wEr.textContent=m}}catch(e){}
+    function approve(reqId,isDev){
+      stop();var my=run,end=Date.now()+60000;cd.classList.add("on");
+      function tick(){
+        if(isDev){cd.textContent="✈️ أكّد من تليجرام (@elmaamal_app_bot) — بدون مهلة للمطور";return}
+        var s=Math.max(0,Math.ceil((end-Date.now())/1000));
+        cd.textContent="✈️ أكّد من تليجرام (@elmaamal_app_bot) — "+("0"+Math.floor(s/60)).slice(-2)+":"+("0"+(s%60)).slice(-2)}
+      tick();
+      tm=setInterval(function(){if(my!==run)return;tick();if(!isDev&&Date.now()>=end)again("انتهت مهلة التأكيد (60 ثانية) — اضغط لإعادة المحاولة")},250);
+      (function poll(){pl=setTimeout(function(){
+        if(my!==run)return;
+        post({action:"checkLoginApproval",reqId:reqId}).then(function(j){
+          if(my!==run)return;
+          if(j&&j.ok&&j.approved===true){finish(j);return}
+          if(j&&(j.rejected||j.expired||j.error==="rejected"||j.error==="expired"||j.error==="web_not_allowed")){
+            again(j.error==="web_not_allowed"?LAB_WEB_DENIED:(j.expired||j.error==="expired")?"انتهت صلاحية الطلب — أعد المحاولة":"تم رفض طلب الدخول من التليجرام");return}
+          poll();
+        }).catch(function(){if(my===run)poll()});
+      },2000)})();
+    }
+    function login(){
+      if(busy)return;
+      var p=ph.value.replace(/[٠-٩]/g,function(c){return "٠١٢٣٤٥٦٧٨٩".indexOf(c)}).replace(/\D/g,"");
+      stop();tg.classList.remove("on");er.textContent="";
+      if(!/^01[0125]\d{8}$/.test(p)){er.textContent="اكتب رقم هاتفك المكوّن من 11 رقمًا";return}
+      busy=true;go.disabled=true;er.textContent="جارٍ التحقق...";
+      post({action:"login",id:p,phone:p}).then(function(j){
+        busy=false;go.disabled=false;er.textContent="";
+        if(j&&j.error==="tg_not_linked"){tg.href=j.tgLink||LAB_TG_BOT;tg.classList.add("on");er.textContent="اربط حسابك بالتليجرام مرة واحدة: افتح البوت وشارك رقمك ثم اضغط «متابعة» مرة أخرى.";return}
+        if(j&&j.pending){approve(j.reqId,p===LAB_LOCK_PHONE);go.textContent="🔁 طلب جديد";return}
+        if(j&&j.ok&&(j.student||j.adminToken)){finish(j);return}
+        var e=j&&j.error;
+        er.textContent=(e==="web_not_allowed"||(j&&j.ok&&j.allowWeb===false))?LAB_WEB_DENIED
+          :e==="not_active"?"حسابك بانتظار تفعيل المستر."
+          :e==="not_verified"?"أكمل تأكيد حسابك (التليجرام + البريد) من التطبيق أولًا."
+          :e==="banned_screenshot"?"🚫 حسابك محظور بسبب مخالفة التصوير — تواصل مع المستر لفك الحظر."
+          :e==="maintenance"?"🛠️ المنصة في وضع الصيانة مؤقتًا."
+          :"رقم الهاتف غير صحيح أو غير مسجّل";
+      }).catch(function(){busy=false;go.disabled=false;er.textContent="تعذّر الاتصال بالخادم"});
+    }
+    go.onclick=login;
+    ph.addEventListener("keydown",function(e){if(e.key==="Enter")login()});
+    try{var m=sessionStorage.getItem("lab_web_denied");if(m){sessionStorage.removeItem("lab_web_denied");box.classList.add("on");er.textContent=m}}catch(e){}
   });
 })();
 </script>
@@ -1073,12 +1095,17 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
   <p class="quote sm">«الكيمياء مش حفظ.. الكيمياء فهم وتطبيق، ومع بعض هنوصل للدرجة النهائية بإذن الله 🧪🏆»</p>
   <div class="tabs" role="tablist"><button class="btn" id="tbLogin" type="button" role="tab">تسجيل الدخول</button><button class="btn ghost" id="tbSignup" type="button" role="tab">إنشاء حساب جديد</button></div>
   <div id="loginPane" class="hidden">
-    <label for="l_id">البريد الإلكتروني أو رقم الهاتف</label>
-    <input id="l_id" autocomplete="username" style="direction:ltr;text-align:right"><div class="err" id="l_idErr"></div>
-    <label for="l_pass">كلمة المرور</label>
-    <input id="l_pass" type="password" autocomplete="current-password"><div class="err" id="l_passErr"></div>
+    <label for="l_id">📱 رقم هاتفك المكون من 11 رقم</label>
+    <input id="l_id" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel" style="direction:ltr;text-align:right"><div class="err" id="l_idErr"></div>
+    <div class="err" id="l_passErr"></div>
     <a class="btn green full hidden" id="actWa" target="_blank" rel="noopener">تواصل مع المستر لتفعيل حسابك 📲</a>
-    <button class="btn full" id="loginBtn" type="button">دخول المنصة</button>
+    <a class="btn blue full hidden" id="tgLinkBtn" target="_blank" rel="noopener">✈️ افتح بوت التليجرام (@elmaamal_app_bot) وشارك رقمك</a>
+    <div class="vstep hidden" id="tgApprove">
+      <div class="vh"><b>✈️ تأكيد الدخول عبر التليجرام (@elmaamal_app_bot)</b><span class="vst" id="tgCd">01:00</span></div>
+      <p id="tgApTxt"></p>
+      <a class="btn blue full" id="tgOpen" target="_blank" rel="noopener">✈️ فتح البوت</a>
+    </div>
+    <button class="btn full" id="loginBtn" type="button">🚀 متابعة / تسجيل الدخول</button>
   </div>
   <form id="regForm" novalidate>
     <label for="f_name">اسم الطالب بالكامل</label>
@@ -1131,7 +1158,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
 <section id="waitScreen" class="card hidden">
   <button class="btn ghost back" id="backTopWait" type="button">← العودة للصفحة الرئيسية</button>
   <h2 style="text-align:center;color:var(--gold)">تم إنشاء حسابك</h2>
-  <p class="note">حسابك بانتظار تفعيل المستر. أرسل بياناتك على واتساب، وبعد التفعيل سجّل الدخول بالبريد أو رقم الهاتف وكلمة المرور.</p>
+  <p class="note">حسابك بانتظار تفعيل المستر. أرسل بياناتك على واتساب، وبعد التفعيل سجّل الدخول برقم الهاتف.</p>
   <div class="payBox hidden" id="payBox"><p>🎉 أهلًا بك في منصة المعمل! لتفعيل اشتراكك كطالب أونلاين، تواصل مع المستر على واتساب لمعرفة تفاصيل الدفع عبر فودافون كاش.</p><a class="btn green" id="payWa" target="_blank" rel="noopener">فتح واتساب — تفاصيل الدفع (فودافون كاش) 💳</a></div>
   <div class="code-box"><span style="color:var(--mut)">كود الطالب</span><b id="myCode"></b></div>
   <div class="row"><button class="btn ghost" id="copyBtn" type="button">نسخ الكود</button><a class="btn blue" id="waBtn" target="_blank" rel="noopener">إرسال البيانات والكود للمستر عبر واتساب</a></div>
@@ -1255,11 +1282,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
 <div class="modal hidden" id="tModal">
   <div class="card teacher adm" style="width:100%">
     <div class="admbar"><h4>لوحة تحكم المدرس</h4><span><button class="btn ghost back" id="tForum" type="button" style="margin:0 0 0 6px">💬 المنتدى</button><button class="btn ghost back" id="tCloseTop" type="button" style="margin:0">إغلاق / العودة للمنصة</button></span></div>
-    <div id="tLogin">
-      <label for="tPass">كلمة سر المدرس</label><input id="tPass" type="password">
-      <div class="err" id="tErr"></div>
-      <button class="btn full" id="tEnter" type="button">دخول</button>
-    </div>
+    <div id="tLogin" class="hidden"><div class="err" id="tErr"></div></div>
     <div id="tTool" class="hidden">
       <div class="tabs"><button class="btn" id="tbStu" type="button">سجل الطلاب</button><button class="btn ghost" id="tbCnt" type="button">إدارة الحصص والمحتوى</button><button class="btn ghost" id="tbGr" type="button">الدرجات</button><button class="btn ghost" id="tbMsg" type="button">الرسائل والإشعارات</button><button class="btn ghost" id="tbHon" type="button">لوحة الشرف</button><button class="btn ghost" id="tbVio" type="button">تنبيهات الحماية ومخالفات التصوير 🚨</button><button class="btn ghost" id="tbEx" type="button">📝 إدارة الامتحانات</button><button class="btn ghost" id="tbEs" type="button">✍️ تصحيح المقالي</button><button class="btn ghost" id="tbHw" type="button">📚 إدارة الواجبات</button></div>
       <div id="tabCnt" class="hidden">
@@ -1653,28 +1676,70 @@ $("copyBtn").onclick=async()=>{const ok=await copyTxt($("myCode").textContent);$
 function saveSession(st){
   const s={name:st.name,phone:st.phone,parent:st.parent,mail:st.mail,grade:String(st.grade),code:st.code,dev:st.dev?1:0,avatar:safeImg(st.avatar)||safeImg(store.get(avK(st.code)))};
   store.set(K_SESS,s);store.set("lab_has_acct",1);const ok=!!store.get(K_SESS);
-  openClass(s);showWelcome();$("saveWarn").classList.toggle("hidden",ok);$("l_pass").value="";
+  openClass(s);showWelcome();$("saveWarn").classList.toggle("hidden",ok);$("l_id").value="";
+}
+/* ===== الدخول برقم الهاتف فقط + تأكيد التليجرام ===== */
+const LG_BOT="https://t.me/elmaamal_app_bot",LG_TXT="🚀 متابعة / تسجيل الدخول";
+let LG_T=null,LG_P=null,LG_ID=0;
+const lgMsg=t=>{$("l_passErr").textContent=t||""};
+function lgStop(){clearInterval(LG_T);clearTimeout(LG_P);LG_T=LG_P=null;LG_ID++;$("tgApprove").classList.add("hidden")}
+function lgAgain(t){lgStop();lgMsg(t);$("loginBtn").disabled=false;$("loginBtn").textContent="🔁 إعادة المحاولة"}
+function lgFinish(r){
+  lgStop();const tok=r.adminToken||"",st=r.student||r.profile||null;
+  if(tok){
+    admSave(tok);ADMIN_PASS=tok;ROLE=r.role==="assistant"?"assistant":"dev";DEV_PROFILE=st;$("l_id").value="";
+    if(ROLE==="assistant")openAdmin();else devSession(tok);
+    return}
+  if(st){$("l_id").value="";saveSession(st);return}
+  lgAgain("تعذّر إكمال الدخول، حاول مرة أخرى");
+}
+function lgError(r){
+  const e=r&&r.error,a=$("actWa");
+  if(e==="not_active"){lgMsg("حسابك بانتظار تفعيل المستر.");a.href=waLink(`أريد تفعيل حسابي في منصة المعمل. الاسم: ${r.name||""} — كود الطالب: ${r.code||""}`);a.classList.remove("hidden");return}
+  if(e==="not_verified"){openVerify({name:r.name,code:r.code,pollKey:r.pollKey,tgLink:r.tgLink,tg:!!r.tg,email:!!r.email,mail:r.mailHint||"",emailSent:true,resume:true});return}
+  if(e==="device_locked"){lgMsg(DEVICE_MSG);return}
+  if(e==="banned_screenshot"){lgMsg(BAN_MSG);a.href=waLink(`أريد فك حظر حسابي في منصة المعمل. الاسم: ${r.name||""} — كود الطالب: ${r.code||""}`);a.textContent="تواصل مع المستر لفك الحظر 📲";a.classList.remove("hidden");return}
+  if(e==="maintenance"){lgMsg("🛠️ المنصة في وضع الصيانة مؤقتًا.");return}
+  if(e==="web_not_allowed"||(r&&r.ok&&r.allowWeb===false)){lgMsg(LAB_WEB_DENIED);return}
+  lgMsg(e==="network"?"تعذّر الاتصال بالخادم، حاول مرة أخرى":"رقم الهاتف غير صحيح أو غير مسجّل");
+}
+function lgApprove(reqId,isDev){
+  lgStop();const my=LG_ID,end=Date.now()+60000,cd=$("tgCd");
+  $("tgApprove").classList.remove("hidden");$("tgOpen").href=LG_BOT;
+  $("tgApTxt").textContent=isDev?"افتح بوت التليجرام واضغط «✅ تأكيد» لإكمال الدخول (بدون مهلة لحساب المطور).":"افتح بوت التليجرام واضغط «✅ تأكيد» خلال دقيقة واحدة لإكمال الدخول.";
+  const tick=()=>{if(isDev){cd.textContent="∞";return}const s=Math.max(0,Math.ceil((end-Date.now())/1000));cd.textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+  tick();LG_T=setInterval(()=>{if(my!==LG_ID)return;tick();if(!isDev&&Date.now()>=end)lgAgain("انتهت مهلة التأكيد (60 ثانية) — اضغط «إعادة المحاولة»")},250);
+  const poll=async()=>{
+    if(my!==LG_ID)return;
+    const r=await api("checkLoginApproval",{reqId,deviceId:getDeviceId()});
+    if(my!==LG_ID)return;
+    if(r&&r.ok&&r.approved===true){lgFinish(r);return}
+    if(r&&(r.rejected||r.expired||r.error==="rejected"||r.error==="expired")){lgAgain((r.expired||r.error==="expired")?"انتهت صلاحية الطلب — أعد المحاولة":"تم رفض طلب الدخول من التليجرام");return}
+    if(r&&r.error&&r.error!=="network"&&r.error!=="pending"){lgStop();lgError(r);$("loginBtn").disabled=false;$("loginBtn").textContent=LG_TXT;return}
+    LG_P=setTimeout(poll,2000)};
+  LG_P=setTimeout(poll,2000);
 }
 async function doLogin(){
-  const id=$("l_id").value.trim(),pw=$("l_pass").value;
-  $("l_idErr").textContent=id?"":"اكتب بريدك الإلكتروني أو رقم هاتفك";$("l_passErr").textContent=pw?"":"اكتب كلمة المرور";$("actWa").classList.add("hidden");$("actWa").textContent="تواصل مع المستر لتفعيل حسابك 📲";
-  if(!id||!pw)return;
-  $("loginBtn").disabled=true;
+  lgStop();lgMsg("");$("l_idErr").textContent="";["tgLinkBtn","actWa"].forEach(i=>$(i).classList.add("hidden"));
+  const phone=toLatin($("l_id").value.trim()).replace(/\D/g,"");
+  if(!EG_PHONE.test(phone)){$("l_idErr").textContent="اكتب رقم هاتفك المكوّن من 11 رقمًا (يبدأ بـ 010 أو 011 أو 012 أو 015)";return}
+  if(!STUDENTS_API_URL){$("l_idErr").textContent=noApi;return}
+  const btn=$("loginBtn");btn.disabled=true;btn.textContent="⏳ جارٍ التحقق...";
   try{
-    if(!id.includes("@")&&toLatin(id).replace(/\D/g,"")===TEACHER_PHONE){const er=await adminAuth(pw);if(er)$("l_passErr").textContent=er;else{$("l_pass").value="";if(ROLE==="dev"&&DEV_PROFILE)devSession(pw);else openAdmin()}return}
-    if(!STUDENTS_API_URL){$("l_idErr").textContent=noApi;return}
-    const r=await api("login",{id,password:pw,deviceId:getDeviceId()});
-    if(r.ok){saveSession(r.student);return}
-    if(r.error==="not_active"){$("l_passErr").textContent="حسابك بانتظار تفعيل المستر.";$("actWa").href=waLink(`أريد تفعيل حسابي في منصة المعمل. الاسم: ${r.name} — كود الطالب: ${r.code}`);$("actWa").classList.remove("hidden")}
-    else if(r.error==="not_verified")openVerify({name:r.name,code:r.code,pollKey:r.pollKey,tgLink:r.tgLink,tg:!!r.tg,email:!!r.email,mail:r.mailHint||"",emailSent:true,resume:true});
-    else if(r.error==="device_locked")$("l_passErr").textContent=DEVICE_MSG;
-    else if(r.error==="banned_screenshot"){$("l_passErr").textContent=BAN_MSG;$("actWa").href=waLink(`أريد فك حظر حسابي في منصة المعمل. الاسم: ${r.name||""} — كود الطالب: ${r.code||""}`);$("actWa").textContent="تواصل مع المستر لفك الحظر 📲";$("actWa").classList.remove("hidden")}
-    else $("l_passErr").textContent=r.error==="network"?"تعذّر الاتصال بالخادم، حاول مرة أخرى":"بيانات الدخول غير صحيحة";
-  }finally{$("loginBtn").disabled=false}
+    const r=await api("login",{id:phone,phone,deviceId:getDeviceId()});
+    if(r.error==="tg_not_linked"){
+      const a=$("tgLinkBtn");a.href=r.tgLink||LG_BOT;a.classList.remove("hidden");
+      lgMsg("اربط حسابك بالتليجرام مرة واحدة: افتح البوت وشارك رقمك، ثم ارجع واضغط «متابعة».");return}
+    if(r.pending){lgApprove(r.reqId,phone===TEACHER_PHONE);return}
+    if(r.ok&&(r.student||r.adminToken)){lgFinish(r);return}
+    lgError(r);
+  }finally{btn.disabled=false;btn.textContent=LG_T?"🔁 إرسال طلب جديد":LG_TXT}
 }
-$("loginBtn").onclick=doLogin;$("l_pass").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin()});
+$("loginBtn").onclick=doLogin;
+$("l_id").addEventListener("input",()=>{$("l_id").value=toLatin($("l_id").value).replace(/\D/g,"").slice(0,11)});
+$("l_id").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin()});
 async function verifySession(s){
-  if(!STUDENTS_API_URL)return;
+  if(!STUDENTS_API_URL||s.dev)return;
   const r=await api("status",{code:s.code,deviceId:getDeviceId()});
   if(r.ok===false&&r.error==="device_locked"){store.del(K_SESS);CUR=null;closeVideo();authTab("login");show("regScreen");$("l_passErr").textContent=DEVICE_MSG;return}
   if(r.ok&&(!r.exists||!r.active)){store.del(K_SESS);CUR=null;closeVideo();authTab("login");show("regScreen");$("l_idErr").textContent=r.exists?"تم إيقاف حسابك مؤقتًا، تواصل مع المستر.":"هذا الحساب لم يعد موجودًا."}
@@ -1889,12 +1954,9 @@ renderLanding();
 
 /* ===================== لوحة المدرس (5 ضغطات على الشعار) ===================== */
 let taps=0,tapT=null;
-$("logoBtn").onclick=()=>{taps++;clearTimeout(tapT);tapT=setTimeout(()=>taps=0,1500);if(taps>=5){taps=0;$("tModal").classList.remove("hidden");$("tPass").focus()}};
-$("tEnter").onclick=async()=>{const er=await adminAuth($("tPass").value);if(er){$("tErr").textContent=er;return}$("tErr").textContent="";openAdmin()};
-$("tPass").addEventListener("keydown",e=>{if(e.key==="Enter")$("tEnter").click()});
 function tab(n){if(ROLE==="assistant"&&n!=="es")n="stu";[["cnt","tabCnt","tbCnt"],["stu","tabStu","tbStu"],["gr","tabGr","tbGr"],["msg","tabMsg","tbMsg"],["hon","tabHon","tbHon"],["vio","tabVio","tbVio"],["ex","tabEx","tbEx"],["es","tabEs","tbEs"],["hw","tabHw","tbHw"]].forEach(([k,p,b])=>{$(p).classList.toggle("hidden",n!==k);$(b).classList.toggle("ghost",n!==k)});if(n==="cnt"){nlRefresh();exAdminLoad().then(nlRefresh)}if(n==="ex")exAdminInit();if(n==="es")esLoad();if(n==="hw")hwAdminInit();if(n==="stu")loadStudents();if(n==="gr"){if(!$("grDt").value)$("grDt").value=new Date().toISOString().slice(0,10);loadStudents().then(fillGrSel)}if(n==="msg")loadAdminMsgs();if(n==="hon"){loadAdminHon();loadStudents().then(fillHonSel)}if(n==="vio")loadVio()}
 $("tbCnt").onclick=()=>tab("cnt");$("tbStu").onclick=()=>tab("stu");
-const closeAdmin=()=>{$("tModal").classList.add("hidden");$("tLogin").classList.remove("hidden");$("tTool").classList.add("hidden");$("tPass").value="";$("tErr").textContent="";$("exOut").classList.add("hidden");$("exNote").textContent="";$("saveMsg").textContent="";$("stSearch").value="";$("pwPanel").classList.add("hidden");$("csvOut").classList.add("hidden");$("csvNote").textContent="";ADMIN_PASS=(CUR&&CUR.dev)?devPw():"";$("nlMsg").textContent="";$("nlErr").textContent="";ROLE="dev";applyRole();tab("cnt")};
+const closeAdmin=()=>{$("tModal").classList.add("hidden");$("tLogin").classList.add("hidden");$("tTool").classList.add("hidden");$("tErr").textContent="";$("exOut").classList.add("hidden");$("exNote").textContent="";$("saveMsg").textContent="";$("stSearch").value="";$("pwPanel").classList.add("hidden");$("csvOut").classList.add("hidden");$("csvNote").textContent="";ADMIN_PASS=(CUR&&CUR.dev)?devPw():"";$("nlMsg").textContent="";$("nlErr").textContent="";ROLE="dev";applyRole();tab("cnt")};
 $("tClose").onclick=closeAdmin;$("tCloseTop").onclick=closeAdmin;
 
 /* إدارة المحتوى */
@@ -1945,7 +2007,9 @@ $("edExport").onclick=async()=>{
 /* ===================== الاتصال بالخادم + سجل الطلاب ===================== */
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 let ADMIN_PASS="",ST=[],PW_CODE="",ROLE="dev",DEV_PROFILE=null,PREVIEW=false;
-const DEV_KEY="lab_dev_pw",devPw=()=>{try{return sessionStorage.getItem(DEV_KEY)||""}catch(e){return""}},devAP=()=>(CUR&&CUR.dev&&ADMIN_PASS)?ADMIN_PASS:"",isStaff=()=>!!ADMIN_PASS&&!PREVIEW;
+const DEV_KEY="lab_dev_pw",devPw=()=>{try{return sessionStorage.getItem(DEV_KEY)||localStorage.getItem(DEV_KEY)||""}catch(e){return""}},
+admSave=t=>{try{sessionStorage.setItem(DEV_KEY,t)}catch(e){}try{localStorage.setItem(DEV_KEY,t)}catch(e){}},
+admClear=()=>{try{sessionStorage.removeItem(DEV_KEY)}catch(e){}try{localStorage.removeItem(DEV_KEY)}catch(e){}},devAP=()=>(CUR&&CUR.dev&&ADMIN_PASS)?ADMIN_PASS:"",isStaff=()=>!!ADMIN_PASS&&!PREVIEW;
 /* سُحبت صلاحية الدخول من الكمبيوتر (أو لم تكن موجودة): امسح الجلسة وارجع لشاشة القفل برسالة واضحة */
 let WEB_KICK=false;
 function webDenied(){
@@ -1961,12 +2025,7 @@ async function api(action,data){
 }
 function applyRole(){const a=ROLE==="assistant";
   ["tbCnt","tbGr","tbMsg","tbHon","tbVio","tbEx","tbHw","stExport"].forEach(id=>$(id).classList.toggle("hidden",a));$("pwPanel").classList.add("hidden");$("avPanel").classList.add("hidden")}
-async function adminAuth(pass){
-  if(!pass)return"اكتب كلمة السر";
-  if(STUDENTS_API_URL){const r=await api("adminLogin",{phone:TEACHER_PHONE,password:pass});if(r.ok){ADMIN_PASS=pass;ROLE=r.role==="assistant"?"assistant":"dev";DEV_PROFILE=r.profile||null;return""}return r.error==="network"?"تعذّر الاتصال بالخادم":"بيانات المعلم غير صحيحة"}
-  if(!TEACHER_PASS)return"اربط STUDENTS_API_URL أو اضبط TEACHER_PASS أولًا";
-  if(pass===TEACHER_PASS){ADMIN_PASS=pass;ROLE="dev";return""}return"بيانات المعلم غير صحيحة";
-}
+async function adminAuth(){return"الدخول الإداري يتم برقم الهاتف وتأكيد التليجرام فقط"}
 function openAdmin(){$("tModal").classList.remove("hidden");$("tLogin").classList.add("hidden");$("tTool").classList.remove("hidden");$("tErr").textContent="";renderEd();applyRole();tab(ROLE==="assistant"||STUDENTS_API_URL?"stu":"cnt")}
 const norm=v=>toLatin(String(v||"")).toLowerCase();
 const gShort=g=>DATA[g]?DATA[g].short:"";
@@ -3213,9 +3272,9 @@ $("mmDel").onclick=()=>armed($("mmDel"),async()=>{
 });
 
 /* ===================== جلسة المطور + النبض + التنبيه والصيانة ===================== */
-function devSession(pw){
-  const p=DEV_PROFILE||{};try{sessionStorage.setItem(DEV_KEY,pw)}catch(e){}
-  saveSession({name:"Ahmed Mohamed",phone:TEACHER_PHONE,parent:p.parent||"",mail:p.mail||"",grade:String(p.grade||"3"),code:p.code||"",avatar:p.avatar||"",dev:1});
+function devSession(tok){
+  const p=DEV_PROFILE||{};admSave(tok);
+  saveSession({name:"Ahmed Mohamed",phone:TEACHER_PHONE,parent:p.parent||"",mail:p.mail||"",grade:String(p.grade||"3"),code:p.code||"DEV",avatar:p.avatar||"",dev:1});
 }
 let HB_T=null,CFG={maintenance:false,alert:null};
 const ALERT_K="lab_alert_seen";
@@ -3230,7 +3289,7 @@ $("alertX").onclick=()=>{try{if(CFG.alert)localStorage.setItem(ALERT_K,String(CF
 async function hbTick(){if(!CUR||!STUDENTS_API_URL)return;const r=await api("hb",{code:CUR.code});if(r&&r.ok&&r.cfg){CFG=r.cfg;cfgApply()}}
 function hbStart(){hbStop();hbTick();HB_T=setInterval(()=>{if(!document.hidden)hbTick()},45000)}
 function hbStop(){clearInterval(HB_T);HB_T=null;CFG={maintenance:false,alert:null};$("maintOv").classList.add("hidden");$("alertBar").classList.add("hidden")}
-$("logoutBtn").addEventListener("click",()=>{hbStop();clearInterval(DV_T);DV_T=null;PREVIEW=false;$("prevBar").classList.add("hidden");ADMIN_PASS="";ROLE="dev";DEV_PROFILE=null;try{sessionStorage.removeItem(DEV_KEY)}catch(e){}});
+$("logoutBtn").addEventListener("click",()=>{hbStop();clearInterval(DV_T);DV_T=null;PREVIEW=false;$("prevBar").classList.add("hidden");ADMIN_PASS="";ROLE="dev";DEV_PROFILE=null;admClear()});
 
 /* ===================== لوحة المطور (داخل «حسابي») ===================== */
 let DV_T=null;
