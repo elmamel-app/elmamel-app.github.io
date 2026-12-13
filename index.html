@@ -165,11 +165,6 @@ var LAB_WEB_DENIED="🔒 غير مصرح لحسابك بالدخول من الك
 .ytm button:hover{background:rgba(255,255,255,.12)}
 .ytm button.on{color:#F4B400;font-weight:800}
 @media(max-width:520px){.yt-top,.yt-bot{gap:6px;padding:8px}.ytb{padding:5px 9px;font-size:.78rem}.yti{width:32px;height:32px;font-size:1.1rem}.ytt{font-size:.7rem}.ytbig{width:60px;height:60px;font-size:1.6rem}}
-.ytup{margin-top:14px;padding:12px;border:1px dashed var(--blue,#0EA5E9);border-radius:12px}
-.ytprog{display:flex;align-items:center;gap:10px;margin-top:8px}
-.ytbar{flex:1;height:12px;border-radius:8px;background:var(--line);overflow:hidden}
-.ytbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#16a34a);transition:width .2s}
-.ytprog b{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
 
 .player.pdfm{aspect-ratio:auto;height:min(82vh,900px);width:min(100%,900px)}
 .player.pdfm iframe{width:100%;height:100%;border:0;background:#fff}
@@ -1278,16 +1273,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
             <div style="flex:2;min-width:190px"><label for="nlUnit">اسم الباب</label><input id="nlUnit" list="nlUnits" autocomplete="off" maxlength="120" placeholder="اختر من الأبواب الموجودة أو اكتب اسم باب جديد"><datalist id="nlUnits"></datalist></div>
           </div>
           <label for="nlTitle">عنوان الحصة / المحاضرة</label><input id="nlTitle" maxlength="150" autocomplete="off">
-          <label for="nlVideo">رابط الفيديو: يوتيوب (watch / youtu.be / embed) أو Rumble</label><input id="nlVideo" autocomplete="off" placeholder="https://www.youtube.com/embed/... أو https://rumble.com/embed/v.../" style="direction:ltr;text-align:left">
+          <label for="nlVideo">🔗 رابط فيديو يوتيوب (YouTube Unlisted)</label><input id="nlVideo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=... أو https://youtu.be/... أو معرّف الفيديو" style="direction:ltr;text-align:left">
+          <p class="note">ارفع الفيديو على يوتيوب بخصوصية «غير مدرج» (Unlisted) ثم الصق رابطه هنا بأي صيغة: <span dir="ltr">youtube.com/watch?v=…</span> أو <span dir="ltr">youtu.be/…</span> أو <span dir="ltr">youtube.com/embed/…</span> أو معرّف الفيديو (11 حرفًا) فقط.</p>
           <p class="note" id="nlVidNote"></p>
-          <div class="ytup" id="ytUp">
-            <b>📁 رفع فيديو من الجهاز مباشرةً إلى يوتيوب (غير مدرج)</b>
-            <p class="note">اختر الصف واكتب اسم الباب وعنوان الحصة بالأعلى، ثم اضغط الزر واختر الفيديو: يُرفع من جهازك مباشرةً وتُضاف الحصة تلقائيًا وتظهر للطلاب في المشغل المحمي.</p>
-            <input type="file" id="ytFile" accept="video/*" class="hidden">
-            <button class="btn blue full" id="ytPick" type="button">📁 رفع فيديو من الجهاز مباشرةً</button>
-            <div class="ytprog hidden" id="ytProg"><div class="ytbar"><i id="ytFill"></i></div><b id="ytPct">0%</b></div>
-            <p class="note" id="ytMsg"></p>
-          </div>
           <label>مذكرة الحصة PDF (اختياري)</label>
           <input type="file" id="nlFile" accept="application/pdf" class="hidden">
           <button class="btn blue full" id="nlPick" type="button" style="margin-top:6px">📄 اختر ملف المذكرة (PDF) من الجهاز</button>
@@ -2413,9 +2401,9 @@ function nlApply(D){
   nlSaveOv()}
 /* رابط Rumble: يقبل Embed أو iframe أو معرّف v... أو رابط صفحة الفيديو العادي (يُحوَّل لمعرّف التضمين) */
 function nlVid(v){v=String(v||"").trim();if(!v)return{id:""};
-  const id=vidId(v);if(id)return{id};
-  const m=/rumble\.com\/(v(?=[a-z0-9]*\d)[a-z0-9]{3,14})(?:[-.\/?#]|$)/i.exec(v);
-  return m?{id:m[1],conv:true}:{id:null}}
+  const id=vidId(v);if(id&&isYt(id))return{id};
+  if(/^[\w-]{11}$/.test(v))return{id:"yt:"+v,bare:true};
+  return{id:null}}
 const nlEmbed=id=>id?(isYt(id)?"https://www.youtube.com/embed/"+ytRaw(id):"https://rumble.com/embed/"+id+"/"):"";
 const nlUrlOk=v=>!v||/^https?:\/\/\S+$/i.test(v);
 const nlB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const x=String(r.result);ok(x.slice(x.indexOf(",")+1))};r.onerror=()=>no(new Error("read"));r.readAsDataURL(f)});
@@ -2437,13 +2425,14 @@ $("nlFile").onchange=()=>{const f=$("nlFile").files[0],e=$("nlErr");e.textConten
   nlPickedFile(f||null)};
 $("nlFileClear").onclick=()=>{$("nlFile").value="";nlPickedFile(null)};
 $("nlVideo").addEventListener("input",()=>{const v=$("nlVideo").value.trim(),r=nlVid(v),n=$("nlVidNote");$("nlVideo").classList.toggle("bad",r.id===null);
-  n.textContent=!v?"":r.id===null?"رابط غير مفهوم: الصق رابط يوتيوب (watch / youtu.be / embed) أو رابط Rumble.":r.conv?"تم التحويل تلقائيًا إلى: "+nlEmbed(r.id)+" — إن لم يعمل الفيديو استخدم رابط Embed من Rumble.":(isYt(r.id)?"✓ رابط يوتيوب صالح — يعمل في المشغل المحمي المخصص.":"✓ رابط تضمين صالح.")});
+  n.style.color=r.id===null?"#ff6b6b":"";
+  n.textContent=!v?"":r.id===null?"رابط غير مفهوم: الصق رابط يوتيوب (watch / youtu.be / embed) أو معرّف الفيديو المكوّن من 11 حرفًا.":"✓ رابط يوتيوب صالح (المعرّف: "+ytRaw(r.id)+") — يعمل في المشغل المحمي."});
 $("nlSave").onclick=async()=>{
   if(nlBusy)return;
   const g=$("nlGrade").value,unit=$("nlUnit").value.trim(),title=$("nlTitle").value.trim(),quiz=$("nlQuiz").value.trim(),purl=$("nlPdfUrl").value.trim(),f=$("nlFile").files[0],vr=nlVid($("nlVideo").value),er=$("nlErr"),ms=$("nlMsg");
   er.textContent="";ms.textContent="";
   if(!unit||!title){er.textContent="اكتب اسم الباب وعنوان الحصة";return}
-  if(vr.id===null){er.textContent="رابط الفيديو غير صالح (يوتيوب أو Rumble)";return}
+  if(vr.id===null){er.textContent="رابط الفيديو غير صالح: الصق رابط يوتيوب أو معرّف الفيديو (11 حرفًا)";return}
   if(!nlUrlOk(purl)||!nlUrlOk(quiz)){er.textContent="الروابط يجب أن تبدأ بـ https://";return}
   if(!STUDENTS_API_URL){er.textContent="اربط STUDENTS_API_URL أولًا";return}
   if(!ADMIN_PASS){er.textContent="أعد تسجيل دخول المعلم";return}
@@ -2461,56 +2450,6 @@ $("nlSave").onclick=async()=>{
     ms.style.color="#22c55e";ms.textContent="✓ تمت إضافة الحصة"+(f?" ورفع المذكرة":"")+" وحفظها في الجدول وظهرت في المنصة. تظهر للطلاب الآخرين خلال دقائق بعد تحديث نشر الجدول.";
   }catch(e){er.textContent="تعذّر قراءة الملف أو إرساله، حاول مرة أخرى"}
   finally{nlBusySet(false)}};
-/* ===================== رفع الفيديو من جهاز المعلم إلى يوتيوب مباشرةً ===================== */
-const YT_CHUNK=8*1024*1024;let ytUpBusy=false;
-const ytUpErr=c=>({unauthorized:"رُفض الطلب، أعد تسجيل دخول المعلم",network:"تعذّر الاتصال بالخادم",no_api:"اربط STUDENTS_API_URL أولًا",yt_scope:"صلاحية يوتيوب غير ممنوحة للسكربت (راجع appsscript.json ثم شغّل authYouTubeNow وانشر إصدارًا جديدًا)",yt_api_off:"فعّل YouTube Data API v3 في مشروع Google Cloud المربوط بالسكربت",yt_quota:"استنفدت حصة يوتيوب اليومية للرفع، حاول غدًا",yt_channel:"حساب جوجل لا يملك قناة يوتيوب، أنشئ قناة أولًا",yt_bad:"الملف ليس فيديو صالحًا"}[c]||("تعذّر بدء الرفع"+(c?" ("+c+")":"")));
-function ytSetPct(p){p=Math.max(0,Math.min(100,Math.floor(p)));$("ytFill").style.width=p+"%";$("ytPct").textContent=p+"%"}
-function ytPutChunk(url,blob,start,total,onp){return new Promise(res=>{const x=new XMLHttpRequest();x.open("PUT",url);
-  x.setRequestHeader("Content-Range","bytes "+start+"-"+(start+blob.size-1)+"/"+total);
-  x.upload.onprogress=e=>{if(e.lengthComputable)onp(start+e.loaded)};
-  x.onload=()=>res({s:x.status,t:x.responseText,r:x.getResponseHeader("Range")});x.onerror=()=>res({s:0});x.ontimeout=()=>res({s:0});x.send(blob)})}
-function ytQueryPos(url,total){return new Promise(res=>{const x=new XMLHttpRequest();x.open("PUT",url);x.setRequestHeader("Content-Range","bytes */"+total);
-  x.onload=()=>{const m=/bytes=0-(\d+)/.exec(x.getResponseHeader("Range")||"");res({s:x.status,t:x.responseText,pos:m?+m[1]+1:0})};x.onerror=()=>res({s:0});x.send()})}
-async function ytUploadFile(file,url,onp){
-  const total=file.size;let pos=0,fails=0,guard=0;
-  for(;;){
-    const end=Math.min(pos+YT_CHUNK,total),r=await ytPutChunk(url,file.slice(pos,end),pos,total,onp);
-    if(r.s===200||r.s===201){try{const j=JSON.parse(r.t);return j&&j.id?j:null}catch(e){return null}}
-    if(r.s===308){fails=0;const m=/bytes=0-(\d+)/.exec(r.r||"");pos=m?+m[1]+1:end;if(pos>=total&&++guard>3)return null;continue}
-    if(r.s>=400&&r.s<500&&r.s!==408&&r.s!==429)return null;
-    if(++fails>6)return null;
-    await new Promise(k=>setTimeout(k,Math.min(15000,1000*fails*fails)));
-    const q=await ytQueryPos(url,total);
-    if(q.s===200||q.s===201){try{const j=JSON.parse(q.t);return j&&j.id?j:null}catch(e){return null}}
-    if(q.s===308)pos=q.pos;
-  }
-}
-$("ytPick").onclick=()=>{if(!ytUpBusy&&!nlBusy)$("ytFile").click()};
-$("ytFile").onchange=async()=>{
-  const f=$("ytFile").files[0];if(!f)return;
-  const er=$("nlErr"),ms=$("ytMsg");er.textContent="";ms.textContent="";ms.style.color="";
-  const g=$("nlGrade").value,unit=$("nlUnit").value.trim(),title=$("nlTitle").value.trim();
-  if(!(f.type||"").startsWith("video/")&&!/\.(mp4|mov|m4v|webm|mkv|avi|3gp)$/i.test(f.name)){er.textContent="اختر ملف فيديو فقط";$("ytFile").value="";return}
-  if(!unit||!title){er.textContent="اختر الصف واكتب اسم الباب وعنوان الحصة أولًا ثم اختر الفيديو";$("ytFile").value="";return}
-  if(!STUDENTS_API_URL){er.textContent="اربط STUDENTS_API_URL أولًا";$("ytFile").value="";return}
-  if(!ADMIN_PASS){er.textContent="أعد تسجيل دخول المعلم";$("ytFile").value="";return}
-  ytUpBusy=true;let hand=false;$("ytPick").disabled=true;$("ytProg").classList.remove("hidden");ytSetPct(0);
-  nlBusySet(true,"جارٍ رفع الفيديو إلى يوتيوب... لا تغلق الصفحة حتى يكتمل");
-  try{
-    const gl={1:"1ث",2:"2ث",3:"3ث",4:"2 بكالوريا"}[g]||g;
-    const r=await api("initYouTubeResumableUpload",{adminPass:ADMIN_PASS,title:gl+" — "+unit+" — "+title,grade:g,fileSize:f.size,mime:f.type||"video/mp4",origin:location.origin});
-    if(!r||!r.ok||!r.uploadUrl){er.textContent=ytUpErr(r&&r.error)+(r&&r.detail?" — "+String(r.detail).slice(0,160):"");return}
-    const j=await ytUploadFile(f,r.uploadUrl,b=>ytSetPct(Math.min(99,b/f.size*100)));
-    if(!j){er.textContent="تعذّر إكمال رفع الفيديو (انقطاع أو رفض من يوتيوب). تأكد من الاتصال وحاول مرة أخرى. إن تكرر الخطأ فغالبًا المتصفح حُجب من CORS: افتح المنصة من رابطها الأساسي (https) لا من داخل إطار.";return}
-    ytSetPct(100);
-    $("nlVideo").value="https://www.youtube.com/embed/"+j.id;$("nlVideo").dispatchEvent(new Event("input"));
-    const priv=j.status&&j.status.privacyStatus==="private";
-    ms.style.color=priv?"#f59e0b":"#22c55e";
-    ms.textContent=priv?"⚠️ اكتمل الرفع لكن يوتيوب جعل الفيديو «خاصًا» (مشروع API غير موثّق) فلن يعمل للطلاب حتى تغيّره إلى «غير مدرج» من YouTube Studio أو توثّق المشروع.":"✓ اكتمل رفع الفيديو (غير مدرج). قد يحتاج يوتيوب بضع دقائق لمعالجته قبل أن يعمل للطلاب. جارٍ إضافة الحصة...";
-    nlBusySet(false);hand=true;$("nlSave").click();
-  }catch(e){er.textContent="حدث خطأ أثناء الرفع، حاول مرة أخرى"}
-  finally{ytUpBusy=false;$("ytPick").disabled=false;$("ytFile").value="";if(!hand)nlBusySet(false);setTimeout(()=>{if(!ytUpBusy)$("ytProg").classList.add("hidden")},4000)}
-};
 $("nlList").addEventListener("click",e=>{
   const b=e.target.closest("[data-nd]");if(!b||nlBusy)return;
   armed(b,async()=>{
