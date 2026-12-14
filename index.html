@@ -1080,7 +1080,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
   </div>
   <h2 class="sec-t" id="coursesSec">الكورسات</h2>
   <p class="bio note" id="tBio" style="max-width:60ch;margin:0 auto"></p>
-  <div class="lab-cwrap"><button type="button" class="btn lab-ctoggle" id="labCToggle" aria-expanded="false" aria-controls="gradeCards">📚 عرض جميع الكورسات ▾</button></div>
   <div class="grid g3" id="gradeCards"></div>
   <div class="eqbar" aria-label="معادلات كيميائية موزونة"><div class="eqtrack"><span>2CO + O₂ → 2CO₂</span><span>2H₂ + O₂ → 2H₂O</span><span>CH₄ + 2O₂ → CO₂ + 2H₂O</span><span>NaOH + HCl → NaCl + H₂O</span><span>N₂ + 3H₂ ⇌ 2NH₃</span><span>2CO + O₂ → 2CO₂</span><span>2H₂ + O₂ → 2H₂O</span><span>CH₄ + 2O₂ → CO₂ + 2H₂O</span><span>NaOH + HCl → NaCl + H₂O</span><span>N₂ + 3H₂ ⇌ 2NH₃</span><span>2CO + O₂ → 2CO₂</span><span>2H₂ + O₂ → 2H₂O</span><span>CH₄ + 2O₂ → CO₂ + 2H₂O</span><span>NaOH + HCl → NaCl + H₂O</span><span>N₂ + 3H₂ ⇌ 2NH₃</span><span>2CO + O₂ → 2CO₂</span><span>2H₂ + O₂ → 2H₂O</span><span>CH₄ + 2O₂ → CO₂ + 2H₂O</span><span>NaOH + HCl → NaCl + H₂O</span><span>N₂ + 3H₂ ⇌ 2NH₃</span></div></div>
 </section>
@@ -1210,12 +1209,29 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
   <p class="note hidden" id="saveWarn" style="color:var(--err)">تنبيه: متصفحك لا يسمح بحفظ الدخول (ربما وضع التصفح الخفي)، وقد تحتاج لإدخال كود التفعيل في كل زيارة.</p>
   <div id="honorSec2" class="hidden"><h3 class="sec-t" style="text-align:right;margin:6px 0 4px">🏆 لوحة الشرف</h3><div class="honor" id="honorList2"></div></div>
   <div id="exSec" class="hidden"><h3 class="sec-t" style="text-align:right;margin:6px 0 4px">📝 الامتحانات الشاملة</h3><div id="exList"></div></div>
-  <button class="fab" id="chatFab" type="button">اسأل المستر 💬</button>
+  <div id="homeCrs"><h3 class="sec-t" style="text-align:right;margin:10px 0 4px">📚 الكورسات والصفوف الدراسية</h3><div class="grid g3" id="homeGradeCards"></div></div>
 </section>
 <!-- ========== صفحة الكورسات والحصص ========== -->
 <section id="crsScreen" class="hidden">
-  <div class="crs-h"><h2>📚 الكورسات</h2><div class="crs-tabs" id="crsTabs" role="tablist" aria-label="الصفوف الدراسية"></div><p class="note" id="crsNote"></p></div>
-  <div class="grid" id="units"></div>
+  <div class="crs-h"><div class="lx-top"><button class="btn ghost lx-back" id="crsBack" type="button">← رجوع</button><h2>📚 الكورسات</h2></div><div class="crs-tabs" id="crsTabs" role="tablist" aria-label="الصفوف الدراسية"></div><p class="note" id="crsNote"></p></div>
+  <h3 class="lx-h3">الأبواب الدراسية</h3>
+  <div class="lx-grid" id="unitCards"></div>
+  <div class="grid hidden" id="units" aria-hidden="true"></div>
+</section>
+<!-- ========== صفحة حصص الباب ========== -->
+<section id="lsnScreen" class="hidden">
+  <div class="lx-top"><button class="btn ghost lx-back" id="lsnBack" type="button">← رجوع للأبواب</button><div class="lx-tt"><small id="lsnSub"></small><h2 id="lsnTitle"></h2></div></div>
+  <h3 class="lx-h3">حصص هذا الباب</h3>
+  <div class="lx-list" id="lsnList"></div>
+</section>
+<!-- ========== صفحة المحاضرة الكاملة ========== -->
+<section id="lecScreen" class="hidden">
+  <div class="lx-top"><button class="btn ghost lx-back" id="lecBack" type="button">← رجوع للحصص</button><div class="lx-tt"><small id="lecSub"></small><h2 id="lecTitle"></h2></div></div>
+  <button class="lx-mtoggle" id="lecMToggle" type="button" aria-expanded="false" aria-controls="lecSide"><span>📋 محتوى المحاضرة</span><i aria-hidden="true">▾</i></button>
+  <div class="lx-lec">
+    <aside class="lx-side" id="lecSide" aria-label="محتوى المحاضرة"><h3>محتوى المحاضرة</h3><div id="lecItems"></div></aside>
+    <main class="lx-main" id="lecMain"></main>
+  </div>
 </section>
 
 <!-- ========== صفحة حسابي ========== -->
@@ -1551,7 +1567,7 @@ const logoSVG=(txt,size)=>`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2
 
 
 /* ===================== العرض ===================== */
-function show(id){["landing","regScreen","waitScreen","verifyScreen","classScreen","crsScreen","accScreen","resScreen"].forEach(s=>$(s).classList.toggle("hidden",s!==id));const st=["classScreen","crsScreen","accScreen","resScreen"].includes(id);$("brand").classList.toggle("hidden",st);$("stTop").classList.toggle("hidden",!st);document.body.dataset.scr=id;try{labNavSync(id)}catch(e){}}
+function show(id){["landing","regScreen","waitScreen","verifyScreen","classScreen","crsScreen","lsnScreen","lecScreen","accScreen","resScreen"].forEach(s=>$(s).classList.toggle("hidden",s!==id));const st=["classScreen","crsScreen","lsnScreen","lecScreen","accScreen","resScreen"].includes(id);$("brand").classList.toggle("hidden",st);$("stTop").classList.toggle("hidden",!st);document.body.dataset.scr=id;try{labNavSync(id)}catch(e){}}
 function route(){
   const s=store.get(K_SESS);
   if(s&&s.code&&DATA[s.grade]){if(s.dev){const pw=devPw();if(!pw){store.del(K_SESS);show("landing");return}ADMIN_PASS=pw;ROLE="dev"}openClass(s);verifySession(s)}else show("landing");
@@ -1965,7 +1981,8 @@ document.addEventListener("dragstart",e=>e.preventDefault());
 function renderLanding(){
   $("tPhoto").innerHTML=`<img src="${TEACHER_PHOTO||"peter.jpg"}" alt="د/ بيتر مجدي" onerror="this.outerHTML='<div class=phfb>'+logoSVG('المعمل')+'<b>د/ بيتر مجدي</b></div>'">`;
   $("tBio").textContent=TEACHER_BIO;
-  $("gradeCards").innerHTML=[1,2,3,4].map(g=>`<div class="gc" data-g="${g}" role="button" tabindex="0">${logoSVG(DATA[g].short)}<b>${DATA[g].name}</b><span>${DATA[g].units.length} أبواب · ${DATA[g].units.reduce((n,u)=>n+u.lessons.length,0)} حصة</span></div>`).join("");
+  const gcHtml=[1,2,3,4].map(g=>`<div class="gc" data-g="${g}" role="button" tabindex="0">${logoSVG(DATA[g].short)}<b>${DATA[g].name}</b><span>${DATA[g].units.length} أبواب · ${DATA[g].units.reduce((n,u)=>n+u.lessons.length,0)} حصة</span></div>`).join("");
+  $("gradeCards").innerHTML=gcHtml;if($("homeGradeCards"))$("homeGradeCards").innerHTML=gcHtml;
 }
 renderLanding();
 
@@ -2214,12 +2231,6 @@ $("units").addEventListener("click",e=>{
 function showWelcome(){if(!CUR)return;$("wlcTxt").textContent=`أهلاً بك يا ${CUR.name} في منصة دكتور بيتر 👋`;$("welcome").classList.remove("hidden")}
 $("wlcX").onclick=()=>$("welcome").classList.add("hidden");
 
-/* اسأل المستر (واتساب) — رقم الأستاذ */
-$("chatFab").onclick=()=>{
-  const g=CUR&&DATA[CUR.grade];
-  const msg=["مرحبًا د. بيتر مجدي 👨‍🏫","لدي سؤال علمي في الكيمياء:",...(CUR?[`- الاسم: ${CUR.name}`,`- الصف: ${g?g.name:""}`,`- الهاتف: ${CUR.phone}`,`- الكود: ${CUR.code}`]:[]),"- سؤالي: "].join("\n");
-  window.open(waLink(msg,MASTER_WA),"_blank","noopener");
-};
 $("logoutBtn").addEventListener("click",()=>{$("welcome").classList.add("hidden")});
 
 /* حسابي */
@@ -3670,6 +3681,100 @@ body[data-scr=regScreen] .bnav,body[data-scr=waitScreen] .bnav,body[data-scr=ver
 .tm-txt{white-space:pre-wrap;word-break:break-word;line-height:1.8;padding:9px 12px;border-radius:10px;background:rgba(127,127,127,.12)}.tm-rp{padding:8px;border-radius:10px;border:1px solid #22c55e;background:rgba(34,197,94,.1)}
 @media(prefers-reduced-motion:reduce){#units .lpanel,#units .chev2,.ai-box{transition:none;animation:none}}
 </style>
+<style id="labV7Css">
+/* ===== V7: الرئيسية + الأبواب ← الحصص ← صفحة المحاضرة (كل الألوان عبر متغيرات الثيم) ===== */
+#gradeCards{max-height:none!important;overflow:visible!important;opacity:1!important;visibility:visible!important;transform:none!important;margin:16px auto!important;transition:none!important}
+#gradeCards,#homeGradeCards{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));max-width:900px}
+.gc[data-g]{cursor:pointer;transition:border-color .2s,transform .2s,box-shadow .2s}
+.gc[data-g]:hover,.gc[data-g]:focus-visible{border-color:var(--gold);transform:translateY(-2px);outline:none}
+#homeCrs{margin:14px 0 8px}
+.lx-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
+.lx-top h2{color:var(--gold);margin:0;font-size:1.25rem;line-height:1.5;overflow-wrap:anywhere}
+.lx-tt{order:1;display:flex;flex-direction:column;min-width:0;flex:1}
+.lx-tt small{color:var(--mut);font-weight:700}
+.lx-top>h2{order:1;flex:1}
+.lx-back{order:2;flex:none;padding:9px 16px;margin:0}
+.crs-h .lx-top{margin-top:2px}
+.lx-h3{color:var(--txt);font-size:1.05rem;margin:8px 2px 10px}
+.lx-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.lx-card{display:flex;flex-direction:column;gap:8px;text-align:right;padding:16px;border-radius:18px;border:1px solid var(--line);border-top:3px solid var(--blue);background:var(--card);color:var(--txt);font:inherit;cursor:pointer;transition:border-color .2s,transform .2s}
+.lx-card:hover,.lx-card:focus-visible{border-color:var(--gold);transform:translateY(-2px);outline:none}
+.lx-card small{color:var(--mut);font-weight:700}
+.lx-card strong{font-size:1.08rem;font-weight:800;line-height:1.6}
+.lx-meta{color:var(--mut);font-size:.86rem}
+.lx-pg{display:flex;flex-direction:column;gap:5px;font-size:.82rem;color:var(--mut)}
+.lx-bar{display:block;height:7px;border-radius:99px;background:var(--line);overflow:hidden}
+.lx-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--btn),#22c55e);transition:width .4s}
+.lx-open{color:var(--gold);font-weight:800;font-size:.9rem;margin-top:2px}
+.lx-list{display:flex;flex-direction:column;gap:10px}
+.lx-les{display:flex;align-items:center;gap:12px;width:100%;text-align:right;padding:13px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;cursor:pointer;transition:border-color .2s}
+.lx-les:hover,.lx-les:focus-visible{border-color:var(--gold);outline:none}
+.lx-n{flex:none;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;background:rgba(var(--gold-rgb),.14);color:var(--gold)}
+.lx-lm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.lx-lm small{color:var(--mut);font-weight:700}
+.lx-lm strong{font-weight:800;line-height:1.6;overflow-wrap:anywhere}
+.lx-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.lx-chip{padding:2px 9px;border-radius:99px;background:rgba(var(--gold-rgb),.12);color:var(--gold);font-size:.74rem;font-weight:800}
+.lx-ls{flex:none;font-size:.78rem;font-weight:800;color:var(--mut);white-space:nowrap}
+.lx-ls.done{color:#22c55e}
+.lx-chev{flex:none;color:var(--gold);font-size:1.5rem;line-height:1}
+.lx-empty{padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--mut);text-align:center}
+/* صفحة المحاضرة */
+.lx-lec{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
+.lx-side{position:sticky;top:12px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;max-height:calc(100vh - 24px);overflow-y:auto}
+.lx-side h3{color:var(--txt);font-size:1.02rem;margin:2px 4px 12px}
+#lecItems{display:flex;flex-direction:column;gap:9px}
+.lx-it{display:flex;align-items:center;gap:10px;width:100%;text-align:right;padding:12px 13px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit;font-weight:700;cursor:pointer;transition:border-color .2s,background .2s}
+.lx-it:hover,.lx-it:focus-visible{border-color:var(--gold);outline:none}
+.lx-it.on{background:rgba(var(--gold-rgb),.16);border-color:var(--gold);color:var(--gold)}
+.lx-ic{flex:none;width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:rgba(var(--gold-rgb),.12)}
+.lx-t{flex:1;min-width:0}
+.lx-st{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;color:#fff;line-height:1}
+.lx-st.done{background:#22c55e;border-color:#22c55e}
+.lx-st.fail{background:#ef4444;border-color:#ef4444}
+.lx-st.wait{background:transparent;border-color:#f59e0b;border-style:dashed;font-size:.7rem}
+.lx-mtoggle{display:none;width:100%;align-items:center;justify-content:space-between;margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-weight:800;cursor:pointer}
+.lx-mtoggle[aria-expanded=true] i{transform:rotate(180deg)}.lx-mtoggle i{font-style:normal;transition:transform .25s}
+.lx-main{min-width:0}
+.lx-c2{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;text-align:center}
+.lx-c2>h3{color:var(--txt);font-size:1.35rem;margin:0 0 16px;line-height:1.6;overflow-wrap:anywhere}
+.lx-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.lx-stat{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;gap:2px}
+.lx-stat small{color:var(--mut);font-weight:700;font-size:.78rem}
+.lx-stat strong{color:var(--txt);font-size:1.9rem;line-height:1.3}
+.lx-stat span{color:var(--mut);font-size:.82rem}
+.lx-help{color:var(--err);font-weight:800;font-size:.92rem;line-height:1.9;margin:6px 0 14px}
+.lx-help a{color:var(--gold);cursor:pointer;text-decoration:underline}
+.lx-small{color:var(--mut);font-size:.82rem;margin:10px 0 0;line-height:1.8}
+.lx-p{color:var(--txt);line-height:1.9;margin:0 0 14px}
+.lx-c2 .btn{margin:4px 3px}
+.lx-vid{position:relative;aspect-ratio:16/9;width:100%;background:#000;color:#fff;border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;overflow:hidden;margin-bottom:12px}
+.lx-vid:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.lx-vid.lock{cursor:not-allowed;opacity:.75}
+.lx-play{width:78px;height:78px;border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:2rem;transition:transform .2s,background .2s}
+.lx-vid:not(.lock):hover .lx-play{transform:scale(1.08);background:rgba(255,255,255,.26)}
+.lx-vt{font-weight:800;font-size:.95rem}
+.lx-ban{padding:10px 12px;border-radius:12px;border:1px dashed var(--gold);background:rgba(var(--gold-rgb),.08);color:var(--txt);font-weight:700;margin:10px 0;line-height:1.8}
+.lx-ban.err{border-color:var(--err);color:var(--err);background:rgba(239,68,68,.08)}
+.lx-ban.lx-ok{border:1px solid #22c55e;background:rgba(34,197,94,.12);color:var(--txt)}
+.lx-nav{display:flex;justify-content:space-between;gap:10px;margin:14px 0}
+.lx-nav .btn[disabled]{opacity:.45;cursor:default}
+.lx-ttl{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.lx-ttl h2{color:var(--txt);font-size:1.55rem;margin:0 0 6px;line-height:1.6;overflow-wrap:anywhere}
+.lx-ttl small{color:var(--mut);font-weight:700}
+@media(max-width:860px){
+  .lx-lec{grid-template-columns:minmax(0,1fr)}
+  .lx-mtoggle{display:flex}
+  .lx-side{display:none;position:static;max-height:none;margin-bottom:14px}
+  .lx-side.open{display:block}
+  .lx-side h3{display:none}
+  .lx-stats{gap:8px}.lx-stat strong{font-size:1.5rem}
+  .lx-c2{padding:16px}.lx-c2>h3{font-size:1.12rem}
+  .lx-ttl h2{font-size:1.25rem}
+}
+@media(max-width:520px){.lx-grid{grid-template-columns:minmax(0,1fr)}.lx-ls{display:none}}
+@media(prefers-reduced-motion:reduce){.lx-card,.lx-les,.lx-it,.gc[data-g],.lx-bar i,.lx-play,.lx-mtoggle i{transition:none}}
+</style>
 <script id="labV6Js">
 if(window.__LAB_LOCK__)throw new Error("lab-locked");
 (function(){
@@ -3677,8 +3782,9 @@ if(window.__LAB_LOCK__)throw new Error("lab-locked");
 const q=(s,r)=>(r||document).querySelector(s),qa=(s,r)=>[].slice.call((r||document).querySelectorAll(s));
 let tm;function toast(m){let e=q("#bnToast");if(!e){e=document.createElement("div");e.id="bnToast";e.style.cssText="position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2100;max-width:90vw;padding:10px 18px;border-radius:99px;background:rgba(32,33,36,.96);color:#fff;font-weight:700;font-size:.9rem;text-align:center";document.body.appendChild(e)}
   e.textContent=m;e.style.display="block";clearTimeout(tm);tm=setTimeout(()=>e.style.display="none",2600)}
+window.labToast=toast;
 function needLogin(){toast("سجّل الدخول أولًا للمتابعة");$("enterBtn").click()}
-window.labNavSync=function(id){const m={landing:"home",classScreen:"home",crsScreen:"courses",accScreen:"acc",resScreen:"exams"}[id]||"";
+window.labNavSync=function(id){const m={landing:"home",classScreen:"home",crsScreen:"courses",lsnScreen:"courses",lecScreen:"courses",accScreen:"acc",resScreen:"exams"}[id]||"";
   qa("#botNav [data-bn]").forEach(b=>b.classList.toggle("on",b.dataset.bn===m))};
 /* ---- صفحة الكورسات ---- */
 function openCourses(g){
@@ -3691,13 +3797,14 @@ function openCourses(g){
   const d=DATA[g];
   q("#crsTabs").innerHTML=[1,2,3,4].map(n=>`<button type="button" role="tab" data-cg="${n}" class="${String(n)===g?"on":""}" aria-selected="${String(n)===g}">${sEsc(DATA[n].short)}</button>`).join("");
   q("#crsNote").textContent=d.name+" — "+d.units.length+" أبواب · "+d.units.reduce((n,u)=>n+u.lessons.length,0)+" حصة";
+  try{window.labRenderUnits(g)}catch(e){}
   show("crsScreen");window.scrollTo(0,0);
 }
 q("#crsTabs").addEventListener("click",e=>{const b=e.target.closest("[data-cg]");if(b)openCourses(b.dataset.cg)});
 q("#units").addEventListener("click",e=>{const h=e.target.closest("[data-lt]");if(!h)return;const o=h.closest(".les").classList.toggle("open");h.setAttribute("aria-expanded",o)});
 /* بطاقات الصفوف في الرئيسية */
 function gradeTap(e){const c=e.target.closest("[data-g]");if(!c)return;if(e.type==="keydown"&&e.key!=="Enter")return;openCourses(c.dataset.g)}
-["#gradeCards"].forEach(s=>{q(s).addEventListener("click",gradeTap);q(s).addEventListener("keydown",gradeTap)});
+["#gradeCards","#homeGradeCards"].forEach(s=>{q(s).addEventListener("click",gradeTap);q(s).addEventListener("keydown",gradeTap)});
 qa("#gradeBadges span").forEach((s,i)=>{s.dataset.g=i+1;s.addEventListener("click",gradeTap)});
 /* ---- اسأل AI ---- */
 const sheet=q("#aiSheet"),log=q("#aiLog"),inp=q("#aiIn");let busy=false,greeted=false;
@@ -3748,6 +3855,146 @@ const go={home(){CUR?show("classScreen"):show("landing");window.scrollTo(0,0)},c
   ai:openAI,forum(){(CUR?$("stForum"):$("navForum")).click()},exams(){CUR?$("resBtn").click():needLogin()},acc(){CUR?$("accBtn").click():needLogin()}};
 q("#botNav").addEventListener("click",e=>{const b=e.target.closest("[data-bn]");if(b){closeAI();go[b.dataset.bn]()}});
 labNavSync(document.body.dataset.scr);
+})();
+</script>
+<script id="labV7Js">
+if(window.__LAB_LOCK__)throw new Error("lab-locked");
+/* V7: الأبواب ← الحصص ← صفحة المحاضرة الكاملة — طبقة عرض فوق الدوال القائمة (المشغل/الواجب/الامتحان/اسأل AI/الرسائل بلا أي تغيير) */
+(function(){
+"use strict";
+const q=(s,r)=>(r||document).querySelector(s);
+const toast=m=>{try{window.labToast(m)}catch(e){}};
+const S={i:-1,j:-1,k:"video"};
+const lsK=()=>"lab_lecseen_"+(CUR&&CUR.code);
+const seenSet=()=>{const a=store.get(lsK());return new Set(Array.isArray(a)?a:[])};
+const sKey=(u,l,k)=>k+"‖"+dkey(u,l);
+function markSeen(key){const s=seenSet();if(s.has(key))return;s.add(key);store.set(lsK(),[...s])}
+const curData=()=>CUR&&DATA[CUR.grade]||null;
+const examOf=(u,l)=>EXAMS?(EXAMS.find(v=>v.lesson&&v.lesson===exLKey(u,l))||null):null;
+const scr=()=>document.body.dataset.scr;
+
+/* ---------- المستوى الأول: الأبواب ---------- */
+function unitCard(u,i){
+  const t=u.lessons.length,d=unitDone(u),p=t?Math.round(d*100/t):0;
+  return `<button type="button" class="lx-card" data-u="${i}"><small>${bLabel(i)}</small><strong>${sEsc(u.t)}</strong><span class="lx-meta">▶ ${t} محاضرة</span><span class="lx-pg"><span>تقدمك: ${d} من ${t}</span><span class="lx-bar"><i style="width:${p}%"></i></span></span><span class="lx-open">افتح الباب ‹</span></button>`}
+window.labRenderUnits=function(){
+  const d=curData();if(!d)return;
+  q("#unitCards").innerHTML=d.units.length?d.units.map(unitCard).join(""):'<p class="note">لا يوجد محتوى لهذا الصف بعد.</p>'};
+q("#unitCards").addEventListener("click",e=>{const b=e.target.closest("[data-u]");if(b)openLessons(+b.dataset.u)});
+
+/* ---------- المستوى الثاني: حصص الباب ---------- */
+function renderLessons(){
+  const d=curData(),u=d&&d.units[S.i];if(!u)return;
+  const ds=doneSet();
+  q("#lsnList").innerHTML=u.lessons.length?u.lessons.map((l,j)=>{
+    const done=ds.has(dkey(u,l)),lk=lessonLock(l),hw=hwOf(l,S.i),x=examOf(u,l);
+    const chips='<span class="lx-chip">🎬 فيديو</span>'+(okL(l.pdf)?'<span class="lx-chip">📄 مذكرة</span>':"")+(hw?'<span class="lx-chip">📚 واجب</span>':"")+(x?'<span class="lx-chip">📝 امتحان</span>':"");
+    return `<button type="button" class="lx-les" data-l="${j}"><span class="lx-n">${j+1}</span><span class="lx-lm"><small>${lLabel(j)}</small><strong>${sEsc(l.t)}</strong><span class="lx-chips">${chips}</span></span><span class="lx-ls${done?" done":""}">${lk?"🔒 مقفلة":done?"✓ تمت المشاهدة":"لم تُشاهد بعد"}</span><span class="lx-chev" aria-hidden="true">‹</span></button>`}).join(""):'<div class="lx-empty">لا توجد حصص في هذا الباب بعد.</div>'}
+function openLessons(i,nopush){
+  const d=curData(),u=d&&d.units[i];if(!u)return;
+  S.i=i;q("#lsnSub").textContent=d.name+" — "+bLabel(i);q("#lsnTitle").textContent=u.t;
+  renderLessons();show("lsnScreen");window.scrollTo(0,0);
+  if(!nopush){try{history.pushState({lx:"lsn"},"")}catch(e){}}}
+q("#lsnList").addEventListener("click",e=>{const b=e.target.closest("[data-l]");if(b)openLecture(S.i,+b.dataset.l,"video")});
+
+/* ---------- المستوى الثالث: صفحة المحاضرة ---------- */
+function lecItems(u,l,i){
+  const ds=doneSet(),seen=seenSet(),hw=hwOf(l,i),x=examOf(u,l),a=[];
+  a.push({k:"video",ic:"🎬",t:"فيديو الحصة",st:ds.has(dkey(u,l))?"done":""});
+  a.push({k:"pdf",ic:"📄",t:"المذكرة",st:seen.has(sKey(u,l,"pdf"))?"done":""});
+  if(okL(l.quiz))a.push({k:"quiz",ic:"✎",t:"اختبار الحصة",st:seen.has(sKey(u,l,"quiz"))?"done":""});
+  if(hw)a.push({k:"hw",ic:"📚",t:"الواجب",st:hw.done?"done":""});
+  if(x)a.push({k:"exam",ic:"📝",t:"الامتحان",st:x.passed?"done":x.pending?"wait":x.tries?"fail":""});
+  return a}
+const card=(t,b)=>`<section class="lx-c2"><h3>${t}</h3>${b}</section>`;
+const stat=(lb,v,un)=>`<div class="lx-stat"><small>? ${lb}</small><strong>${v}</strong><span>${un}</span></div>`;
+const support=()=>'<p class="lx-help">لو فيه أي مشكلة تقنية أو فنية تواصل مع الدعم الفني — <a data-sup="1" role="button" tabindex="0">🛟 الدعم الفني</a></p>';
+function loadWarn(){
+  if(!CUR||CUR.dev||(!HWERR&&!EXERR))return"";
+  return `<div class="lx-ban err">⚠️ تعذّر تحميل ${HWERR&&EXERR?"الواجب والامتحان":HWERR?"الواجب":"الامتحان"} لهذه المحاضرة (${sEsc(HWERR?HWERC:EXERC)}) <button class="btn ghost sm" type="button" data-labretry="1">🔄 إعادة المحاولة</button></div>`}
+function panel(u,l,i,k){
+  const T=sEsc(l.t);
+  if(k==="video"){
+    const lk=lessonLock(l),hw=hwOf(l,i),hwLock=!!hw&&!hw.done&&!CUR.dev;let ban="",locked=false;
+    if(lk){locked=true;ban=lk.pending?`<div class="lx-ban">🔒 مقفلة — ${EXERR?"تعذّر التحقق من الامتحان المطلوب، أعد تحميل الصفحة":"جارٍ التحقق من الامتحان المطلوب..."}</div>`
+      :`<div class="lx-ban err">🔒 مقفلة — اجتز امتحان (${sEsc(lk.title)}) أولًا</div><button class="btn exgo" type="button" data-ex="${sEsc(lk.id)}">📝 ادخل الامتحان الآن</button>`}
+    else if(hwLock){locked=true;ban=`<div class="lx-ban err">🔒 يجب حل الواجب أولًا لفتح فيديو الشرح</div><button class="btn exgo" type="button" data-hw="${sEsc(hw.id)}">📚 حل الواجب الآن</button>`}
+    else if(CUR.dev&&hw&&!hw.done)ban='<div class="lx-ban lx-ok">🔓 مفتوح للمطور — للمحاضرة واجب</div>';
+    const has=!!l.video;
+    const box=`<div class="lx-vid${locked||!has?" lock":""}" id="lxVid" role="button" tabindex="0" aria-label="تشغيل فيديو الحصة"><span class="lx-play" aria-hidden="true">${locked?"🔒":has?"▶":"⏳"}</span><span class="lx-vt">${locked?"الفيديو مقفل":has?"اضغط لتشغيل فيديو الحصة":"الفيديو قريبًا"}</span></div>`;
+    return card("🎬 فيديو الحصة | "+T,box+ban+(has&&!locked?'<p class="lx-small">يفتح الفيديو في مشغل المنصة المحمي بعلامتك المائية، وتُحتسب المشاهدة عند التشغيل.</p>':"")+support())}
+  if(k==="pdf"){
+    const ok=okL(l.pdf);
+    return card("📄 المذكرة | "+T,`<p class="lx-p">${ok?"مذكرة الحصة بصيغة PDF — تُفتح داخل المنصة بعلامتك المائية.":"المذكرة ستتوفر قريبًا."}</p><button class="btn" type="button" data-act="pdf"${ok?"":" disabled"}>📄 فتح المذكرة PDF</button>`+support())}
+  if(k==="quiz"){
+    return card("✎ اختبار الحصة | "+T,`<p class="lx-p">اختبار قصير على محتوى الحصة.</p><a class="btn" href="${sEsc(l.quiz)}" target="_blank" rel="noopener" data-act="quiz">✎ حل اختبار الحصة</a>`+support())}
+  if(k==="hw"){
+    const hw=hwOf(l,i);if(!hw)return card("📚 الواجب",'<p class="lx-p">لا يوجد واجب لهذه المحاضرة.</p>');
+    const cnt=hw.count!=null?hw.count:"—";
+    if(hw.done&&!CUR.dev)return card("تسليم الواجب | "+T,`<div class="lx-ban lx-ok">✅ تم تسليم الواجب — درجتك: ${hw.score} / ${cnt}</div><p class="lx-small">الواجب يُحل مرة واحدة فقط ولا يمكن إعادته.</p><button class="btn exgo" type="button" data-hwrv="${sEsc(hw.id)}">🔍 شوف أخطاءك</button>`);
+    return card("تسليم الواجب | "+T,`<div class="lx-stats">${stat("عدد الأسئلة",cnt,"سؤال")}${stat("اختيار من متعدد",cnt,"سؤال")}${stat("مقالي",0,"أسئلة")}</div>${support()}<button class="btn" type="button" data-hw="${sEsc(hw.id)}">${CUR.dev?"📚 معاينة الواجب":"📚 أنا مستعد، ابدأ حل الواجب"}</button>`)}
+  if(k==="exam"){
+    const x=examOf(u,l);if(!x)return card("📝 الامتحان",'<p class="lx-p">لا يوجد امتحان لهذه المحاضرة.</p>');
+    return card("📝 "+sEsc(x.title),`<div class="lx-stats">${stat("عدد الأسئلة",x.max,"سؤال")}${stat("مدة الامتحان",x.minutes,"دقيقة")}${stat("درجة النجاح",x.pass+" / "+x.max,"درجة")}</div>${exStatusHtml(x)}${support()}${exBtnHtml(x,"📝 أنا مستعد، ابدأ الامتحان")}`)}
+  return""}
+function renderLecture(){
+  const d=curData(),u=d&&d.units[S.i],l=u&&u.lessons[S.j];if(!l)return;
+  const items=lecItems(u,l,S.i);let idx=items.findIndex(x=>x.k===S.k);if(idx<0){idx=0;S.k=items[0].k}
+  q("#lecItems").innerHTML=items.map(x=>`<button type="button" class="lx-it${x.k===S.k?" on":""}" data-k="${x.k}"><span class="lx-ic" aria-hidden="true">${x.ic}</span><span class="lx-t">${x.t}</span><span class="lx-st ${x.st}">${x.st==="done"?"✓":x.st==="fail"?"✕":x.st==="wait"?"⏳":""}</span></button>`).join("");
+  const pv=items[idx-1],nx=items[idx+1];
+  q("#lecMain").innerHTML=loadWarn()+panel(u,l,S.i,S.k)
+    +`<div class="lx-nav"><button type="button" class="btn blue" data-nv="${pv?pv.k:""}"${pv?"":" disabled"}>→ السابق</button><button type="button" class="btn exgo" data-nv="${nx?nx.k:""}"${nx?"":" disabled"}>التالي ←</button></div>`
+    +`<section class="lx-ttl"><h2>${sEsc(l.t)}</h2><small>${sEsc(u.t)} : ${lLabel(S.j)}</small></section>`}
+function openLecture(i,j,k,nopush){
+  const d=curData(),u=d&&d.units[i],l=u&&u.lessons[j];if(!l)return;
+  S.i=i;S.j=j;S.k=k||"video";
+  q("#lecSub").textContent=bLabel(i)+" — "+u.t;q("#lecTitle").textContent=l.t;
+  q("#lecSide").classList.remove("open");q("#lecMToggle").setAttribute("aria-expanded","false");
+  renderLecture();show("lecScreen");window.scrollTo(0,0);
+  if(!nopush){try{history.pushState({lx:"lec"},"")}catch(e){}}}
+async function playVid(){
+  const d=curData(),u=d&&d.units[S.i],l=u&&u.lessons[S.j];if(!l)return;
+  if(!l.video){toast("الفيديو سيتوفر قريبًا");return}
+  const lk=lessonLock(l);if(lk){toast(lk.pending?"جارٍ التحقق من الامتحان المطلوب...":"الحصة مقفلة — اجتز الامتحان المطلوب أولًا");return}
+  const hw=hwOf(l,S.i);if(hw&&!hw.done&&!CUR.dev){hwOpen(hw.id);return}
+  try{store.set(lastK(),{u:u.t,l:l.t});renderCont()}catch(e){}
+  if(await openVideo(l))autoDone(S.i,S.j)}
+q("#lecScreen").addEventListener("click",e=>{
+  const t=e.target;
+  const it=t.closest("#lecItems [data-k]");
+  if(it){S.k=it.dataset.k;renderLecture();q("#lecSide").classList.remove("open");q("#lecMToggle").setAttribute("aria-expanded","false");window.scrollTo(0,0);return}
+  const nv=t.closest("[data-nv]");if(nv){if(nv.dataset.nv){S.k=nv.dataset.nv;renderLecture();window.scrollTo(0,0)}return}
+  const ex=t.closest("[data-ex]");if(ex){exOpen(ex.dataset.ex);return}
+  const hw=t.closest("[data-hw]");if(hw){hwOpen(hw.dataset.hw);return}
+  const rv=t.closest("[data-hwrv]");if(rv){hwReviewOpen(rv.dataset.hwrv);return}
+  if(t.closest("[data-sup]")){e.preventDefault();q("#aiSup").click();return}
+  const ac=t.closest("[data-act]");
+  if(ac){const d=curData(),u=d&&d.units[S.i],l=u&&u.lessons[S.j];if(!l)return;
+    if(ac.dataset.act==="pdf"&&okL(l.pdf)){openDoc(l);markSeen(sKey(u,l,"pdf"));renderLecture()}
+    else if(ac.dataset.act==="quiz"){markSeen(sKey(u,l,"quiz"));setTimeout(renderLecture,50)}
+    return}
+  if(t.closest("#lxVid"))playVid()});
+q("#lecScreen").addEventListener("keydown",e=>{
+  if((e.key==="Enter"||e.key===" ")&&e.target.closest&&e.target.closest("#lxVid")){e.preventDefault();playVid()}
+  else if((e.key==="Enter"||e.key===" ")&&e.target.closest&&e.target.closest("[data-sup]")){e.preventDefault();q("#aiSup").click()}});
+q("#lecMToggle").onclick=function(){const o=q("#lecSide").classList.toggle("open");this.setAttribute("aria-expanded",o?"true":"false")};
+
+/* ---------- الرجوع (أزرار الصفحة + زر الرجوع في الجهاز) ---------- */
+function upFrom(s){
+  if(s==="lecScreen")openLessons(S.i,true);
+  else if(s==="lsnScreen"){window.labRenderUnits();show("crsScreen");window.scrollTo(0,0)}}
+function goBack(){const s=scr();if(history.state&&history.state.lx){history.back()}else upFrom(s)}
+q("#lecBack").onclick=goBack;q("#lsnBack").onclick=goBack;
+q("#crsBack").onclick=()=>{CUR?show("classScreen"):show("landing");window.scrollTo(0,0)};
+window.addEventListener("popstate",()=>{if(CUR)upFrom(scr())});
+
+/* ---------- تحديث الصفحات عند وصول الواجب/الامتحان/إنجاز الحصة ---------- */
+function refresh(){
+  if(!CUR||!curData())return;const s=scr();
+  if(s==="lecScreen")renderLecture();else if(s==="lsnScreen")renderLessons();else if(s==="crsScreen")window.labRenderUnits()}
+window.labLecRefresh=refresh;
+const _rl=exRefreshLocks;exRefreshLocks=function(){const r=_rl.apply(this,arguments);try{refresh()}catch(e){}return r};
+const _ad=autoDone;autoDone=function(){const r=_ad.apply(this,arguments);try{refresh()}catch(e){}return r};
 })();
 </script>
 </body>
