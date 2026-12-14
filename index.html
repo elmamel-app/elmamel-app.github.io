@@ -1288,21 +1288,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
 <nav id="botNav" class="bnav" aria-label="التنقل الرئيسي">
   <button type="button" data-bn="home"><i>🏠</i><span>الرئيسية</span></button>
   <button type="button" data-bn="courses"><i>📚</i><span>الكورسات</span></button>
-  <button type="button" data-bn="ai"><i>🤖</i><span>اسأل AI</span></button>
+  <button type="button" data-bn="wa" aria-label="اسأل المستر على واتساب"><i>💬</i><span>اسأل المستر</span></button>
   <button type="button" data-bn="forum"><i>💬</i><span>المنتدى</span></button>
   <button type="button" data-bn="exams"><i>📝</i><span>الامتحانات</span></button>
   <button type="button" data-bn="acc"><i>👤</i><span>حسابي</span></button>
 </nav>
-<div class="aisheet hidden" id="aiSheet" role="dialog" aria-modal="true" aria-label="اسأل AI">
-  <div class="ai-box">
-    <div class="ai-h"><b>🤖 اسأل AI — مساعد الكيمياء</b><button type="button" id="aiX" aria-label="إغلاق">✕</button></div>
-    <div class="ai-log" id="aiLog" aria-live="polite"></div>
-    <div class="ai-q" id="aiQ"><button type="button" data-aiq="sum">📝 لخّص لي درس الكيمياء</button><button type="button" data-aiq="eq">💡 اشرح لي المعادلة بأبسط طريقة</button><button type="button" data-aiq="quiz">❓ اختبرني في الكيمياء</button></div>
-    <div class="ai-quota" id="aiQuota" role="status"></div>
-    <div class="ai-f"><textarea id="aiIn" rows="2" maxlength="500" placeholder="اكتب سؤالك في الكيمياء..."></textarea><button class="btn" type="button" id="aiSend">إرسال</button></div>
-    <div class="ai-s"><a id="aiMsgA" href="#" role="button">📩 اسأل البشمهندس أحمد</a><a id="aiSup" href="#" role="button">🛟 الدعم الفني</a></div>
-  </div>
-</div>
 <!-- نافذة الفيديو -->
 <div class="modal hidden" id="vModal" role="dialog" aria-modal="true">
   <div class="mbox">
@@ -1594,6 +1584,22 @@ function getDeviceId(){
   catch(e){return "d-tmp-"+navigator.userAgent.length+"-"+screen.width+"x"+screen.height}
 }
 const DEVICE_MSG="⚠️ هذا الحساب مرتبط بجهاز آخر بالفعل! لا يُسمح بالدخول إلا من جهازك المسجل، تواصل مع الدعم الفني لفك الارتباط.";
+/* ---------- إشعارات موحّدة: تطبيق الأندرويد (AndroidNotify) ثم المتصفح ---------- */
+function sendPlatformNotify(title,body){
+  try{
+    if(window.AndroidNotify&&typeof window.AndroidNotify.showNotification==="function"){
+      window.AndroidNotify.showNotification(String(title||""),String(body||""));
+      return;
+    }
+  }catch(e){}
+  try{
+    if(!("Notification" in window)||Notification.permission!=="granted")return;
+    const o={body:String(body||""),icon:"peter.jpg"};
+    try{new Notification(title,o)}
+    catch(e){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(reg){if(reg)reg.showNotification(title,o)}).catch(function(){})}catch(e2){}}
+  }catch(e){}
+}
+window.sendPlatformNotify=sendPlatformNotify;
 const waLink=(t,num)=>`https://wa.me/${num||TEACHER_WA}?text=${encodeURIComponent(t)}`;
 function setErr(id,msg){const el=$(id);el.classList.toggle("bad",!!msg);const d=document.querySelector(`[data-for="${id}"]`);if(d)d.textContent=msg||""}
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true}catch(e){try{const x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();const ok=document.execCommand("copy");x.remove();return ok}catch(_){return false}}}
@@ -2378,12 +2384,6 @@ const smHasRep=m=>!!(m&&m.reply&&String(m.reply).trim());
 const smNew=m=>!!m&&String(m.status||"").trim()==="جديدة";
 function smToast(m,bg){let e=$("smToast");if(!e){e=document.createElement("div");e.id="smToast";e.setAttribute("role","status");e.style.cssText="position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:3000;max-width:92vw;padding:11px 20px;border-radius:14px;color:#fff;font-weight:800;font-size:.92rem;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4);cursor:pointer";e.onclick=()=>{e.style.display="none"};document.body.appendChild(e)}e.style.background=bg||"#ef4444";e.textContent=m;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>{e.style.display="none"},6000)}
 function smBeep(){try{const A=window.AudioContext||window.webkitAudioContext;if(A){const c=new A(),o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(c.destination);o.start();setTimeout(()=>{o.frequency.value=1175},140);setTimeout(()=>{try{o.stop();c.close()}catch(e){}},330)}}catch(e){}try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(e){}}
-async function smNotify(title,body,tag){
-  try{if(!("Notification" in window)||Notification.permission!=="granted")return;
-    const o={body,icon:"peter.jpg",badge:"peter.jpg",tag:tag||("lab-sm-"+Date.now()),renotify:true,vibrate:[200,100,200],dir:"rtl",lang:"ar",data:{url:"./"}};
-    try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg){await reg.showNotification(title,o);return}}catch(e){}
-    new Notification(title,o)}catch(e){}
-}
 
 /* ---------- جهة الطالب ---------- */
 let SM_ANN=0,SM_CODE="";
@@ -2405,7 +2405,7 @@ async function smLoad(quiet){
   smRender(r.messages);
   const n=r.messages.filter(smHasRep).length,seen=smSeen();
   if(smVisible()||seen===null){smSeenSet(n);$("smDot").classList.add("hidden")}
-  else if(n>seen){$("smDot").classList.remove("hidden");if(n>SM_ANN){SM_ANN=n;smBeep();smToast("📩 وصلك رد من الإدارة — افتح «حسابي»","#16a34a");smNotify("📩 رد من الإدارة","وصلك رد على رسالتك في منصة المعمل","lab-sm-reply")}}
+  else if(n>seen){$("smDot").classList.remove("hidden");if(n>SM_ANN){SM_ANN=n;smBeep();smToast("📩 وصلك رد من الإدارة — افتح «حسابي»","#16a34a");sendPlatformNotify("📩 رد من الإدارة","وصلك رد على رسالتك في منصة المعمل","lab-sm-reply")}}
   return r.messages;
 }
 function smShow(on){
@@ -2470,7 +2470,7 @@ function tmAlert(){
   const n=SMA.unread||fresh.length,last=fresh[fresh.length-1],onTab=!$("tabSM").classList.contains("hidden");
   const body=fresh.length===1?((last.name||"طالب")+": "+String(last.text||"").slice(0,80)):(fresh.length+" رسائل جديدة — آخرها من "+(last.name||"طالب"));
   if(!onTab){const b=$("tmBan");b.textContent="📬 لديك "+n+" رسالة جديدة من الطلاب — اضغط للعرض";b.classList.remove("hidden")}
-  smBeep();smToast("📬 رسالة جديدة من الطلاب ("+n+")");smNotify("📬 رسائل جديدة من الطلاب",body,"lab-adm-msgs")}
+  smBeep();smToast("📬 رسالة جديدة من الطلاب ("+n+")");sendPlatformNotify("📬 رسائل جديدة من الطلاب",body,"lab-adm-msgs")}
 async function tmPoll(){
   if(!ADMIN_PASS||ROLE==="assistant"||$("tModal").classList.contains("hidden"))return;
   const r=await tmFetch();if(!r)return;tmAlert();
@@ -3561,7 +3561,7 @@ async function askPerm(){
   if(!supported()){alert("متصفحك لا يدعم الإشعارات.");return}
   let r=Notification.permission;if(r==="default")r=await Notification.requestPermission();
   refreshBtns();
-  if(r==="granted")notify("🔔 تم تفعيل إشعارات منصة المعمل","هيوصلك كل جديد فورًا 🧪","lab-welcome");
+  if(r==="granted")sendPlatformNotify("🔔 تم تفعيل إشعارات منصة المعمل","هيوصلك كل جديد فورًا 🧪","lab-welcome");
   else if(r==="denied")alert("الإشعارات محظورة من إعدادات المتصفح. فعّلها من إعدادات الموقع ثم أعد المحاولة.");
 }
 function mkBtn(){const b=document.createElement("button");b.type="button";b.className="ntfBtn";b.textContent="🔔 تفعيل إشعارات الهاتف";b.onclick=askPerm;return b}
@@ -3572,13 +3572,7 @@ function placeBtns(){
 addEventListener("DOMContentLoaded",placeBtns);addEventListener("load",placeBtns);setInterval(placeBtns,4000);
 
 /* ---- إطلاق إشعار حقيقي (عبر الـ Service Worker ليظهر في شريط الإشعارات) ---- */
-async function notify(title,body,tag){
-  if(!supported()||Notification.permission!=="granted")return;
-  const o={body,icon:"peter.jpg",badge:"peter.jpg",tag:tag||("lab-"+Date.now()),renotify:true,silent:false,vibrate:[200,100,200,100,300],dir:"rtl",lang:"ar",data:{url:"./"}};
-  try{const reg=await navigator.serviceWorker.getRegistration();if(reg){await reg.showNotification(title,o);return}}catch(e){}
-  try{new Notification(title,o)}catch(e){}
-}
-window.labNotify=notify;
+window.labNotify=sendPlatformNotify;
 
 /* ---- فحص التحديثات في الخلفية (كل دقيقة، حتى لو التبويب غير نشط) ---- */
 function keysFromData(D){
@@ -3601,15 +3595,15 @@ async function checkUpdates(){
     const set=new Set(old),fresh=now.filter(x=>!set.has(x));
     if(!fresh.length)return;
     const lec=fresh.some(x=>x[0]==="L"),q=fresh.some(x=>x[0]==="Q");
-    if(lec)notify("🧪 محاضرة جديدة نزلت الآن في منصة المعمل","اضغط للمشاهدة!","lab-lesson");
-    else if(q)notify("📝 امتحان / واجب جديد في منصة المعمل","ادخل حلّه الآن!","lab-quiz");
-    else notify("🚀 تحديث جديد في المنصة","ادخل جربه الآن!","lab-upd");
+    if(lec)sendPlatformNotify("🧪 محاضرة جديدة نزلت الآن في منصة المعمل","اضغط للمشاهدة!","lab-lesson");
+    else if(q)sendPlatformNotify("📝 امتحان / واجب جديد في منصة المعمل","ادخل حلّه الآن!","lab-quiz");
+    else sendPlatformNotify("🚀 تحديث جديد في المنصة","ادخل جربه الآن!","lab-upd");
   }catch(e){}
 }
 /* تنبيه عاجل من المطور/المستر (يصل عبر نبضة hb الموجودة) */
 addEventListener("load",()=>{
   setTimeout(checkUpdates,4000);setInterval(checkUpdates,60000);
-  setInterval(()=>{try{const al=(typeof CFG!=="undefined")&&CFG.alert;if(al&&typeof CUR!=="undefined"&&CUR&&(al.grade==="all"||String(al.grade)===String(CUR.grade))&&LS.g("lab_ntf_alert")!==String(al.id)){LS.s("lab_ntf_alert",String(al.id));notify("📢 تنبيه عاجل من منصة المعمل",String(al.text||"").slice(0,120),"lab-alert")}}catch(e){}},15000);
+  setInterval(()=>{try{const al=(typeof CFG!=="undefined")&&CFG.alert;if(al&&typeof CUR!=="undefined"&&CUR&&(al.grade==="all"||String(al.grade)===String(CUR.grade))&&LS.g("lab_ntf_alert")!==String(al.id)){LS.s("lab_ntf_alert",String(al.id));sendPlatformNotify("📢 تنبيه عاجل من منصة المعمل",String(al.text||"").slice(0,120),"lab-alert")}}catch(e){}},15000);
   /* فحص دوري حتى لو التطبيق مغلق (Chrome على أندرويد بعد التثبيت) */
   navigator.serviceWorker&&navigator.serviceWorker.ready.then(async reg=>{try{if(reg.periodicSync&&(await navigator.permissions.query({name:"periodic-background-sync"})).state==="granted")await reg.periodicSync.register("lab-check",{minInterval:3600000})}catch(e){}}).catch(()=>{});
 });
@@ -3624,7 +3618,7 @@ body[data-scr=regScreen] .bnav,body[data-scr=waitScreen] .bnav,body[data-scr=ver
 .bnav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;border:0;border-radius:14px;background:none;color:var(--mut);font:inherit;font-weight:700;font-size:.68rem;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .2s,background .2s}
 .bnav button i{font-style:normal;font-size:1.25rem;line-height:1;width:44px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:15px;transition:background .25s}
 .bnav button.on{color:var(--gold)}.bnav button.on i{background:rgba(var(--gold-rgb),.18)}
-.bnav button[data-bn=ai] i{background:linear-gradient(135deg,var(--btn),#7C3AED);color:#fff}
+.bnav button[data-bn=wa] i{background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;box-shadow:0 4px 12px rgba(37,211,102,.35)}
 .bnav button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 .fab{bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
 .crs-h h2{color:var(--gold);margin:6px 0 10px}.crs-tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px}
@@ -3640,24 +3634,6 @@ body[data-scr=regScreen] .bnav,body[data-scr=waitScreen] .bnav,body[data-scr=ver
 #units .lpin{overflow:hidden;min-height:0}
 #units .lacts{display:flex;flex-direction:column;gap:8px;padding:4px 14px 14px}
 .gc[data-g],#gradeBadges span{cursor:pointer}
-.aisheet{position:fixed;inset:0;z-index:2000;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,5,30,.6)}
-.aisheet.hidden{display:none}
-.ai-box{width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;gap:10px;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));background:var(--card);border:1px solid var(--line);border-radius:22px 22px 0 0;animation:aiUp .3s ease}
-@keyframes aiUp{from{transform:translateY(40px);opacity:0}}
-.ai-h{display:flex;justify-content:space-between;align-items:center}.ai-h button{border:0;background:none;color:var(--txt);font-size:1.2rem;cursor:pointer}
-.ai-log{flex:1;min-height:140px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
-.ai-m{max-width:88%;padding:9px 13px;border-radius:14px;white-space:pre-wrap;line-height:1.8;-webkit-user-select:text;user-select:text}
-.ai-m.me{align-self:flex-start;background:var(--btn);color:#fff}.ai-m.bot{align-self:flex-end;background:rgba(var(--gold-rgb),.14)}
-.ai-f{display:flex;gap:8px;align-items:flex-end}.ai-f textarea{flex:1;resize:none;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--inp);color:var(--txt);font:inherit}
-.ai-s{text-align:center}.ai-s a{color:var(--gold);font-weight:700;font-size:.85rem}
-.ai-q{display:flex;flex-wrap:wrap;gap:6px}
-.ai-q button{flex:1 1 auto;border:1px solid var(--line);background:rgba(var(--gold-rgb),.12);color:var(--txt);padding:8px 10px;border-radius:99px;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
-.ai-q button:disabled{opacity:.5;cursor:default}
-.ai-quota{text-align:center;font-size:.82rem;font-weight:700;min-height:1.2em}.ai-quota.low{color:#ef4444}
-.ai-m code{padding:1px 6px;border-radius:6px;background:rgba(127,127,127,.22);font-family:monospace}
-.ai-m .ai-pre{margin:6px 0;padding:8px 10px;border-radius:10px;background:rgba(127,127,127,.2);overflow-x:auto;white-space:pre;font-family:monospace;font-size:.85rem;text-align:left}
-.ai-m .ai-hd{display:block;margin-top:4px;font-size:1.02rem}.ai-m .ai-li{display:block;padding-inline-start:4px}
-.ai-s{display:flex;justify-content:center;gap:16px;flex-wrap:wrap}
 .smwrap{margin:12px 0}#smOpen{position:relative}#smOpen .bdg{top:6px;left:10px}
 .smpanel{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:rgba(127,127,127,.06)}
 .smpanel h3{margin:0 0 8px;font-size:1rem}
@@ -3679,7 +3655,7 @@ body[data-scr=regScreen] .bnav,body[data-scr=waitScreen] .bnav,body[data-scr=ver
 .tm-g,.tm-st{padding:1px 9px;border-radius:99px;font-size:.74rem;font-weight:800;background:rgba(127,127,127,.2)}.tm-st.n{background:#ef4444;color:#fff}.tm-st.r{background:#22c55e;color:#fff}
 .tm-pv{padding:0 12px 10px;opacity:.8;font-size:.88rem}.tm-b{padding:4px 12px 12px;display:flex;flex-direction:column;gap:8px}.tm-meta{font-size:.84rem;opacity:.85}
 .tm-txt{white-space:pre-wrap;word-break:break-word;line-height:1.8;padding:9px 12px;border-radius:10px;background:rgba(127,127,127,.12)}.tm-rp{padding:8px;border-radius:10px;border:1px solid #22c55e;background:rgba(34,197,94,.1)}
-@media(prefers-reduced-motion:reduce){#units .lpanel,#units .chev2,.ai-box{transition:none;animation:none}}
+@media(prefers-reduced-motion:reduce){#units .lpanel,#units .chev2{transition:none;animation:none}}
 </style>
 <style id="labV7Css">
 /* ===== V7: الرئيسية + الأبواب ← الحصص ← صفحة المحاضرة (كل الألوان عبر متغيرات الثيم) ===== */
@@ -3806,54 +3782,19 @@ q("#units").addEventListener("click",e=>{const h=e.target.closest("[data-lt]");i
 function gradeTap(e){const c=e.target.closest("[data-g]");if(!c)return;if(e.type==="keydown"&&e.key!=="Enter")return;openCourses(c.dataset.g)}
 ["#gradeCards","#homeGradeCards"].forEach(s=>{q(s).addEventListener("click",gradeTap);q(s).addEventListener("keydown",gradeTap)});
 qa("#gradeBadges span").forEach((s,i)=>{s.dataset.g=i+1;s.addEventListener("click",gradeTap)});
-/* ---- اسأل AI ---- */
-const sheet=q("#aiSheet"),log=q("#aiLog"),inp=q("#aiIn");let busy=false,greeted=false;
-function add(c,t){const d=document.createElement("div");d.className="ai-m "+c;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
-function openAI(){if(!CUR){needLogin();return}sheet.classList.remove("hidden");qa("#botNav [data-bn]").forEach(b=>b.classList.toggle("on",b.dataset.bn==="ai"));
-  if(!greeted){greeted=true;add("bot","أهلًا "+CUR.name+" 👋 اسألني في الكيمياء وأنا أساعدك.")}setTimeout(()=>inp.focus(),50)}
-function closeAI(){sheet.classList.add("hidden");labNavSync(document.body.dataset.scr)}
-const AIH=[];
-function aiFmt(t){
-  let h=sEsc(String(t).slice(0,4000));
-  h=h.replace(/```([\s\S]*?)```/g,(m,c)=>'<pre class="ai-pre" dir="ltr">'+c.trim()+'</pre>');
-  h=h.replace(/`([^`\n]+)`/g,'<code dir="ltr">$1</code>');
-  h=h.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
-  h=h.replace(/^#{1,4}\s*(.+)$/gm,'<b class="ai-hd">$1</b>');
-  h=h.replace(/^\s*[-•*]\s+(.+)$/gm,'<span class="ai-li">• $1</span>');
-  return h}
-function addHtml(c,h){const d=document.createElement("div");d.className="ai-m "+c;d.innerHTML=h;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
-function setQ(on){qa("#aiQ button").forEach(b=>{b.disabled=on})}
-function aiQuota(r){const el=q("#aiQuota");if(!r||r.remaining==null||r.limit==null)return;const rm=Number(r.remaining),lm=Number(r.limit);if(!isFinite(rm)||!isFinite(lm))return;el.textContent="🎟️ رصيدك اليومي المتبقي: "+rm+" من "+lm+" سؤال";el.classList.toggle("low",rm<=Math.max(1,Math.floor(lm*.2)))}
-function aiErr(r){const e=String((r&&r.error)||"");
-  if(e==="wait")return"انتظر قليلًا ثم أعد المحاولة.";
-  if(e==="network")return"تعذّر الاتصال بالخادم، تأكد من الإنترنت ثم أعد المحاولة.";
-  if(/limit|quota|exceed/i.test(e)||(r&&r.limit!=null&&Number(r.remaining)===0))return"انتهى رصيدك اليومي من أسئلة المساعد، وسيتجدد غدًا. يمكنك مراسلة البشمهندس أحمد من زر «📩 اسأل البشمهندس أحمد» بالأسفل.";
-  return"لم أتمكن من الرد على سؤالك الآن، أعد المحاولة بعد لحظات."}
-async function send(txt,ctx){
-  const t=String(typeof txt==="string"?txt:inp.value).trim().replace(/\s+/g," ").slice(0,500);if(!t||busy||!CUR)return;
-  busy=true;setQ(true);if(typeof txt!=="string")inp.value="";
-  add("me",t);const w=add("bot","⏳ جارٍ التفكير...");
-  const r=await api("askAI",{question:(t+(ctx||"")).slice(0,500),history:AIH.slice(-8),code:CUR.code});
-  aiQuota(r);
-  if(r&&r.ok&&r.answer){const ans=String(r.answer);w.innerHTML=aiFmt(ans);AIH.push({role:"user",content:t,text:t},{role:"assistant",content:ans.slice(0,1500),text:ans.slice(0,1500)});while(AIH.length>12)AIH.shift()}
-  else{w.textContent=aiErr(r);
-    if(!(r&&r.error==="wait")){const a=document.createElement("a");a.className="btn ghost sm";a.target="_blank";a.rel="noopener";a.textContent="💬 اسأل المستر على واتساب";a.href=waLink("مرحبًا د. بيتر، سؤالي في الكيمياء: "+t,MASTER_WA);log.appendChild(a)}}
-  setTimeout(()=>{busy=false;setQ(false)},2500);log.scrollTop=log.scrollHeight;
+/* ---- اسأل المستر (واتساب) + الدعم الفني ---- */
+function openWa(url){const w=window.open(url,"_blank");if(w){try{w.opener=null}catch(e){}}else location.href=url}
+function askMaster(){
+  if(!CUR){needLogin();return}
+  const g=DATA[CUR.grade],gn=g&&g.name?g.name:"";
+  const msg="السلام عليكم يا مستر 👋\nأنا الطالب/ـة: "+(CUR.name||"")+(gn?"\nالصف الدراسي: "+gn:"")+"\nعندي سؤال في الكيمياء: ";
+  openWa(waLink(msg,MASTER_WA));
 }
-const AICH={sum:{p:"لخّص لي درس الكيمياء الذي أدرسه في نقاط مركزة وسهلة الحفظ",send:1},eq:{p:"اشرح لي المعادلة بأبسط طريقة: ",send:0},quiz:{p:"اختبرني في الكيمياء بـ 3 أسئلة قصيرة، اسألني سؤالًا واحدًا وانتظر إجابتي قبل التصحيح.",send:1}};
-q("#aiQ").addEventListener("click",e=>{const b=e.target.closest("[data-aiq]");if(!b||busy||!CUR)return;const c=AICH[b.dataset.aiq];if(!c)return;
-  if(c.send){const g=DATA[CUR.grade];send(c.p,g?" (الصف: "+g.name+")":"")}
-  else{inp.value=c.p;inp.focus();toast("اكتب المعادلة بعد النقطتين ثم اضغط إرسال")}});
-q("#aiMsgA").onclick=e=>{e.preventDefault();closeAI();if(typeof openStuMsgs==="function")openStuMsgs()};
-q("#aiSend").onclick=()=>send();q("#aiX").onclick=closeAI;
-sheet.addEventListener("click",e=>{if(e.target===sheet)closeAI()});
-inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!sheet.classList.contains("hidden"))closeAI()});
-q("#aiSup").onclick=e=>{e.preventDefault();const a=CUR?$("stSupport"):$("navSupport");if(a&&a.href&&a.href.indexOf("http")===0)window.open(a.href,"_blank","noopener");else toast("تواصل مع الدعم من واتساب")};
+window.labOpenSupport=function(){const a=CUR?$("stSupport"):$("navSupport");if(a&&a.href&&a.href.indexOf("http")===0)window.open(a.href,"_blank","noopener");else toast("تواصل مع الدعم من واتساب")};
 /* ---- الشريط السفلي ---- */
 const go={home(){CUR?show("classScreen"):show("landing");window.scrollTo(0,0)},courses(){CUR?openCourses():(show("landing"),$("labCToggle")&&$("gradeCards").classList.contains("lab-open")===false&&$("labCToggle").click(),setTimeout(()=>$("coursesSec").scrollIntoView({behavior:"smooth"}),60))},
-  ai:openAI,forum(){(CUR?$("stForum"):$("navForum")).click()},exams(){CUR?$("resBtn").click():needLogin()},acc(){CUR?$("accBtn").click():needLogin()}};
-q("#botNav").addEventListener("click",e=>{const b=e.target.closest("[data-bn]");if(b){closeAI();go[b.dataset.bn]()}});
+  wa:askMaster,forum(){(CUR?$("stForum"):$("navForum")).click()},exams(){CUR?$("resBtn").click():needLogin()},acc(){CUR?$("accBtn").click():needLogin()}};
+q("#botNav").addEventListener("click",e=>{const b=e.target.closest("[data-bn]");if(b){go[b.dataset.bn]()}});
 labNavSync(document.body.dataset.scr);
 })();
 </script>
@@ -3967,7 +3908,7 @@ q("#lecScreen").addEventListener("click",e=>{
   const ex=t.closest("[data-ex]");if(ex){exOpen(ex.dataset.ex);return}
   const hw=t.closest("[data-hw]");if(hw){hwOpen(hw.dataset.hw);return}
   const rv=t.closest("[data-hwrv]");if(rv){hwReviewOpen(rv.dataset.hwrv);return}
-  if(t.closest("[data-sup]")){e.preventDefault();q("#aiSup").click();return}
+  if(t.closest("[data-sup]")){e.preventDefault();labOpenSupport();return}
   const ac=t.closest("[data-act]");
   if(ac){const d=curData(),u=d&&d.units[S.i],l=u&&u.lessons[S.j];if(!l)return;
     if(ac.dataset.act==="pdf"&&okL(l.pdf)){openDoc(l);markSeen(sKey(u,l,"pdf"));renderLecture()}
@@ -3976,7 +3917,7 @@ q("#lecScreen").addEventListener("click",e=>{
   if(t.closest("#lxVid"))playVid()});
 q("#lecScreen").addEventListener("keydown",e=>{
   if((e.key==="Enter"||e.key===" ")&&e.target.closest&&e.target.closest("#lxVid")){e.preventDefault();playVid()}
-  else if((e.key==="Enter"||e.key===" ")&&e.target.closest&&e.target.closest("[data-sup]")){e.preventDefault();q("#aiSup").click()}});
+  else if((e.key==="Enter"||e.key===" ")&&e.target.closest&&e.target.closest("[data-sup]")){e.preventDefault();labOpenSupport()}});
 q("#lecMToggle").onclick=function(){const o=q("#lecSide").classList.toggle("open");this.setAttribute("aria-expanded",o?"true":"false")};
 
 /* ---------- الرجوع (أزرار الصفحة + زر الرجوع في الجهاز) ---------- */
