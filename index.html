@@ -3,12 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <script>
-/* إلغاء أي Service Worker قديم ومسح الكاش لمنع قراءة ملفات قديمة */
+/* إلغاء أي Service Worker قديم (ما عدا sw.js الخاص بالإشعارات) ومسح الكاش لمنع قراءة ملفات قديمة */
 (function(){try{
   if("serviceWorker" in navigator){
     navigator.serviceWorker.getRegistrations().then(function(regs){
-      var had=regs.length>0;
-      return Promise.all(regs.map(function(r){return r.unregister()})).then(function(){
+      var old=regs.filter(function(r){var w=r.active||r.waiting||r.installing;var u=w&&w.scriptURL?w.scriptURL:"";return !/\/sw\.js(\?|$)/.test(u)});
+      var had=old.length>0;
+      if(!had)return;
+      return Promise.all(old.map(function(r){return r.unregister()})).then(function(){
         if(window.caches&&caches.keys)return caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))});
       }).then(function(){
         try{if(had&&!sessionStorage.getItem("lab_sw_cleared")){sessionStorage.setItem("lab_sw_cleared","1");location.reload()}}catch(e){}
@@ -103,8 +105,7 @@ var LAB_WEB_DENIED="🔒 غير مصرح لحسابك بالدخول من الك
         if(j&&j.ok&&(j.student||j.adminToken)){pw.value="";finish(j);return}
         var e=j&&j.error;
         er.textContent=(e==="web_not_allowed"||(j&&j.ok&&j.allowWeb===false))?LAB_WEB_DENIED
-          :e==="not_active"?"حسابك بانتظار تفعيل المستر."
-          :e==="not_verified"?"أكمل تأكيد حسابك (التليجرام + البريد) من التطبيق أولًا."
+          :e==="not_active"?"حسابك بانتظار التفعيل — تواصل مع الدعم الفني عبر الواتساب."
           :e==="banned_screenshot"?"🚫 حسابك محظور بسبب مخالفة التصوير — تواصل مع المستر لفك الحظر."
           :e==="maintenance"?"🛠️ المنصة في وضع الصيانة مؤقتًا."
           :e==="device_locked"?"هذا الحساب مقفل على جهاز آخر."
@@ -516,7 +517,7 @@ body.guarded iframe{visibility:hidden}
 .quote{font-family:'Amiri','Cairo',serif;font-size:clamp(1.35rem,3.4vw,2.1rem);line-height:2;font-weight:700;color:var(--gold);text-shadow:0 0 22px rgba(var(--gold-rgb),.3);margin-bottom:6px}
 .quote.sm{font-size:1.15rem;line-height:1.9;text-align:center;margin:6px 0 12px;padding:10px 12px;border-radius:12px;background:rgba(var(--gold-rgb),.08);text-shadow:none}
 
-/* ===== نموذج إضافة/حذف الحصص (لوحة المعلم) ===== */
+/* ===== نموذج إضافة/حذف الحصص (لوحة تحكم المطور) ===== */
 .nl-card{border-right-color:var(--blue)}
 .nl-busy{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;padding:10px;border-radius:10px;background:rgba(var(--blue-rgb),.1);color:var(--txt);font-weight:700}
 .nl-spin{width:20px;height:20px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--gold);animation:nlspin .8s linear infinite;flex:none}
@@ -784,7 +785,7 @@ html[data-theme=light] .hexs .benz{color:#6D28D9}
 .acc-l div:nth-child(1) span::before{content:"🎓 "}.acc-l div:nth-child(2) span::before{content:"🪪 "}.acc-l div:nth-child(3) span::before{content:"👨‍👩‍👦 "}.acc-l div:nth-child(4) span::before{content:"✅ "}
 #logoutBtn{background:linear-gradient(135deg,#7C3AED,#4F46E5);flex:1.3}
 
-/* ---------- لوحة تحكم المدرس ---------- */
+/* ---------- لوحة تحكم المطور ---------- */
 #tModal{background:rgba(5,4,22,.8)}
 #tModal .adm{background:rgba(var(--card-rgb),.82)!important;overflow:auto}
 html[data-theme=light] #tModal{background:rgba(30,27,75,.45)}
@@ -1094,7 +1095,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
     <input id="l_id" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel" style="direction:ltr;text-align:right"><div class="err" id="l_idErr"></div>
     <label for="l_pass">🔑 كلمة المرور</label>
     <input id="l_pass" type="password" autocomplete="current-password" style="direction:ltr;text-align:right"><div class="err" id="l_passErr"></div>
-    <a class="btn green full hidden" id="actWa" target="_blank" rel="noopener">تواصل مع المستر لتفعيل حسابك 📲</a>
+    <a class="btn green full hidden" id="actWa" target="_blank" rel="noopener">💬 تواصل مع الدعم الفني لتفعيل حسابك 📲</a>
     <button class="btn full" id="loginBtn" type="button">🚀 تسجيل الدخول</button>
   </div>
   <form id="regForm" novalidate>
@@ -1147,33 +1148,14 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
 <!-- ========== 2) انتظار التفعيل ========== -->
 <section id="waitScreen" class="card hidden">
   <button class="btn ghost back" id="backTopWait" type="button">← العودة للصفحة الرئيسية</button>
-  <h2 style="text-align:center;color:var(--gold)">تم إنشاء حسابك</h2>
-  <p class="note">حسابك بانتظار تفعيل المستر. أرسل بياناتك على واتساب، وبعد التفعيل سجّل الدخول برقم الهاتف.</p>
-  <div class="payBox hidden" id="payBox"><p>🎉 أهلًا بك في منصة المعمل! لتفعيل اشتراكك كطالب أونلاين، تواصل مع المستر على واتساب لمعرفة تفاصيل الدفع عبر فودافون كاش.</p><a class="btn green" id="payWa" target="_blank" rel="noopener">فتح واتساب — تفاصيل الدفع (فودافون كاش) 💳</a></div>
-  <div class="code-box"><span style="color:var(--mut)">كود الطالب</span><b id="myCode"></b></div>
-  <div class="row"><button class="btn ghost" id="copyBtn" type="button">نسخ الكود</button><a class="btn blue" id="waBtn" target="_blank" rel="noopener">إرسال البيانات والكود للمستر عبر واتساب</a></div>
-  <button class="btn full" id="toLogin" type="button">الذهاب لتسجيل الدخول</button>
-</section>
-
-<!-- ========== 3) التحقق المزدوج: تليجرام + بريد إلكتروني ========== -->
-<section id="verifyScreen" class="card hidden">
-  <button class="btn ghost back" id="backTopVerify" type="button">← العودة للصفحة الرئيسية</button>
-  <h2 style="text-align:center;color:var(--gold)">🔐 تأكيد حسابك</h2>
-  <p class="note" id="vIntro">أكمل الخطوتين التاليتين: تأكيد رقم هاتفك عبر التليجرام، وتأكيد بريدك الإلكتروني. بمجرد اكتمالهما يُفتح حسابك تلقائيًا.</p>
-  <div class="vstep" id="vTg">
-    <div class="vh"><b>١) تأكيد رقم الهاتف</b><span class="vst" id="vTgSt">⏳ بانتظار التأكيد</span></div>
-    <p>اضغط الزر لفتح البوت، شارك رقم هاتفك الحقيقي (نفس الرقم المسجّل)، ثم اضغط «✅ تأكيد تسجيل الدخول».</p>
-    <a class="btn blue full" id="vTgBtn" target="_blank" rel="noopener">✈️ تفعيل / تأكيد الدخول عبر التليجرام (@elmaamal_app_bot)</a>
-    <button class="btn ghost full" id="vTgRe" type="button">إنشاء رابط جديد للتليجرام</button>
+  <div class="okScr">
+    <div class="okIc" aria-hidden="true">✅</div>
+    <h2 style="text-align:center;color:var(--gold)">تم إنشاء حسابك بنجاح!</h2>
+    <p class="okTxt">✅ تم إنشاء حسابك بنجاح! لتفعيل حسابك والدخول للمنصة، يرجى التواصل مع الدعم الفني عبر الواتساب وإرسال بياناتك</p>
+    <div class="payBox hidden" id="payBox"><p>🎉 أهلًا بك في منصة المعمل! لتفعيل اشتراكك كطالب أونلاين، تواصل مع المستر على واتساب لمعرفة تفاصيل الدفع عبر فودافون كاش.</p><a class="btn green" id="payWa" target="_blank" rel="noopener">فتح واتساب — تفاصيل الدفع (فودافون كاش) 💳</a></div>
+    <a class="btn green full okWa" id="waBtn" target="_blank" rel="noopener">💬 تواصل مع الدعم الفني عبر الواتساب لتفعيل الحساب</a>
+    <button class="btn ghost full" id="toLogin" type="button" style="margin-top:10px">← العودة لشاشة تسجيل الدخول</button>
   </div>
-  <div class="vstep" id="vEm">
-    <div class="vh"><b>٢) تأكيد البريد الإلكتروني</b><span class="vst" id="vEmSt">⏳ بانتظار التأكيد</span></div>
-    <p id="vEmTxt">أرسلنا رسالة إلى <b id="vMail" style="direction:ltr;unicode-bidi:embed"></b> — افتحها واضغط «✅ تأكيد تسجيل الدخول» (راجع البريد المزعج Spam أيضًا).</p>
-    <button class="btn ghost full" id="vEmRe" type="button">إعادة إرسال رسالة البريد</button>
-  </div>
-  <div class="err" id="vMsg" style="text-align:center"></div>
-  <button class="btn full" id="vNow" type="button">🔄 إعادة الفحص الآن</button>
-  <p class="vbot">⚠️ بوت التليجرام آلي ومخصص لتأكيد تسجيل الدخول وتفعيل الحسابات فقط، وغير مخصص لإرسال أو استقبال الرسائل.</p>
 </section>
 
 <!-- ========== 4) صفحة الصف ========== -->
@@ -1254,9 +1236,18 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
       <div class="dv-sec"><b>👁️ وضع معاينة الطالب</b><button type="button" class="dvb" id="dvPrev">معاينة المنصة كما يراها الطالب</button></div>
       <div class="dv-sec"><b>📢 تنبيه عاجل للطلاب</b><textarea id="dvAlTxt" rows="2" maxlength="300" placeholder="اكتب نص التنبيه (حتى 300 حرف)"></textarea>
         <div class="dv-row"><select id="dvAlGr"><option value="all">كل الصفوف</option><option value="1">1 ثانوي</option><option value="2">2 ثانوي</option><option value="3">3 ثانوي</option><option value="4">2 بكالوريا</option></select><button type="button" class="dvb" id="dvAlSend">إرسال التنبيه 📣</button><button type="button" class="dvb g" id="dvAlClr">مسح التنبيه</button></div><div class="dv-msg" id="dvAlMsg"></div></div>
+      <div class="dv-sec"><b>🖼️ صور أغلفة الكورسات في الرئيسية</b>
+        <div class="cvBox">
+          <div class="dv-row"><label for="cvGrade" style="margin:0">الصف الدراسي</label><select id="cvGrade"><option value="1">1ث</option><option value="2">2ث</option><option value="3">3ث</option><option value="4">2 بكالوريا</option></select></div>
+          <div class="dv-row"><button type="button" class="dvb" id="cvPick">📁 اختيار صورة من الجهاز</button><input type="file" id="cvFile" accept="image/*" style="display:none"></div>
+          <div class="cvPrev" id="cvPrev">لا توجد صورة غلاف لهذا الصف</div>
+          <div class="dv-row"><button type="button" class="dvb g" id="cvSave" disabled>💾 حفظ الغلاف</button><button type="button" class="dvb red" id="cvDel">🗑️ حذف الغلاف</button></div>
+          <div class="dv-msg" id="cvMsg"></div>
+        </div>
+      </div>
       <div class="dv-sec"><b>⚙️ التحكم في المنصة</b>
         <label class="dv-row" style="margin:0"><input type="checkbox" id="dvMaint"> <span>وضع الصيانة المؤقت (يمنع الطلاب من المشاهدة والمنتدى)</span></label>
-        <div class="dv-row"><button type="button" class="dvb g" id="dvAdmin">🔧 لوحة الإدارة الكاملة</button><button type="button" class="dvb red" id="dvReset">🧹 تصفير المنتدى</button></div><div class="dv-msg" id="dvMsg"></div></div>
+        <div class="dv-row"><button type="button" class="dvb g" id="dvAdmin">🔧 لوحة تحكم المطور</button><button type="button" class="dvb red" id="dvReset">🧹 تصفير المنتدى</button></div><div class="dv-msg" id="dvMsg"></div></div>
     </div>
     <div class="smwrap">
       <button class="btn green full" id="smOpen" type="button">📩 اسأل البشمهندس أحمد / الدعم<span class="bdg hidden" id="smDot">●</span></button>
@@ -1307,10 +1298,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
   </div>
 </div>
 
-<!-- لوحة المدرس المخفية -->
+<!-- لوحة تحكم المطور المخفية -->
 <div class="modal hidden" id="tModal">
   <div class="card teacher adm" style="width:100%">
-    <div class="admbar"><h4>لوحة تحكم المدرس</h4><span><button class="btn ghost back" id="tForum" type="button" style="margin:0 0 0 6px">💬 المنتدى</button><button class="btn ghost back" id="tCloseTop" type="button" style="margin:0">إغلاق / العودة للمنصة</button></span></div>
+    <div class="admbar"><h4>لوحة تحكم المطور</h4><span><button class="btn ghost back" id="tForum" type="button" style="margin:0 0 0 6px">💬 المنتدى</button><button class="btn ghost back" id="tCloseTop" type="button" style="margin:0">إغلاق / العودة للمنصة</button></span></div>
     <div id="tLogin" class="hidden"><div class="err" id="tErr"></div></div>
     <div id="tTool" class="hidden">
       <div class="tm-ban hidden" id="tmBan" role="alert"></div>
@@ -1557,7 +1548,7 @@ const logoSVG=(txt,size)=>`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2
 
 
 /* ===================== العرض ===================== */
-function show(id){["landing","regScreen","waitScreen","verifyScreen","classScreen","crsScreen","lsnScreen","lecScreen","accScreen","resScreen"].forEach(s=>$(s).classList.toggle("hidden",s!==id));const st=["classScreen","crsScreen","lsnScreen","lecScreen","accScreen","resScreen"].includes(id);$("brand").classList.toggle("hidden",st);$("stTop").classList.toggle("hidden",!st);document.body.dataset.scr=id;try{labNavSync(id)}catch(e){}}
+function show(id){["landing","regScreen","waitScreen","classScreen","crsScreen","lsnScreen","lecScreen","accScreen","resScreen"].forEach(s=>$(s).classList.toggle("hidden",s!==id));const st=["classScreen","crsScreen","lsnScreen","lecScreen","accScreen","resScreen"].includes(id);$("brand").classList.toggle("hidden",st);$("stTop").classList.toggle("hidden",!st);document.body.dataset.scr=id;try{labNavSync(id)}catch(e){}}
 function route(){
   const s=store.get(K_SESS);
   if(s&&s.code&&DATA[s.grade]){if(s.dev){const pw=devPw();if(!pw){store.del(K_SESS);show("landing");return}ADMIN_PASS=pw;ROLE="dev"}openClass(s);verifySession(s)}else show("landing");
@@ -1584,22 +1575,6 @@ function getDeviceId(){
   catch(e){return "d-tmp-"+navigator.userAgent.length+"-"+screen.width+"x"+screen.height}
 }
 const DEVICE_MSG="⚠️ هذا الحساب مرتبط بجهاز آخر بالفعل! لا يُسمح بالدخول إلا من جهازك المسجل، تواصل مع الدعم الفني لفك الارتباط.";
-/* ---------- إشعارات موحّدة: تطبيق الأندرويد (AndroidNotify) ثم المتصفح ---------- */
-function sendPlatformNotify(title,body){
-  try{
-    if(window.AndroidNotify&&typeof window.AndroidNotify.showNotification==="function"){
-      window.AndroidNotify.showNotification(String(title||""),String(body||""));
-      return;
-    }
-  }catch(e){}
-  try{
-    if(!("Notification" in window)||Notification.permission!=="granted")return;
-    const o={body:String(body||""),icon:"peter.jpg"};
-    try{new Notification(title,o)}
-    catch(e){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(reg){if(reg)reg.showNotification(title,o)}).catch(function(){})}catch(e2){}}
-  }catch(e){}
-}
-window.sendPlatformNotify=sendPlatformNotify;
 const waLink=(t,num)=>`https://wa.me/${num||TEACHER_WA}?text=${encodeURIComponent(t)}`;
 function setErr(id,msg){const el=$(id);el.classList.toggle("bad",!!msg);const d=document.querySelector(`[data-for="${id}"]`);if(d)d.textContent=msg||""}
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true}catch(e){try{const x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();const ok=document.execCommand("copy");x.remove();return ok}catch(_){return false}}}
@@ -1615,7 +1590,6 @@ function authTab(n){const L=n==="login";$("loginPane").classList.toggle("hidden"
 $("tbLogin").onclick=()=>authTab("login");$("tbSignup").onclick=()=>authTab("signup");
 $("enterBtn").onclick=()=>{if(store.get(K_SESS))route();else{authTab(store.get("lab_has_acct")?"login":"signup");show("regScreen")}};
 $("backLand").onclick=()=>show("landing");$("backTopReg").onclick=()=>show("landing");$("backTopWait").onclick=()=>show("landing");
-$("toLogin").onclick=()=>{authTab("login");show("regScreen")};
 $("regForm").addEventListener("submit",async e=>{
   e.preventDefault();$("dupBox").classList.add("hidden");
   const name=$("f_name").value.trim().replace(/\s+/g," "),phone=toLatin($("f_phone").value.trim()),parent=toLatin($("f_parent").value.trim()),
@@ -1637,7 +1611,7 @@ $("regForm").addEventListener("submit",async e=>{
   const btn=$("regBtn");btn.disabled=true;
   const r=await api("register",{name,grade,phone,parent,email:mail,password:pass,area,listNo});
   btn.disabled=!$("f_agree").checked;
-  if(r.ok){store.set("lab_has_acct",1);fields.concat(["f_area","f_list"]).forEach(f=>$(f).value="");$("listWrap").classList.add("hidden");resetTerms();const info={name,grade,phone,parent,mail,code:r.code,online};if(r.verifyKey)openVerify(Object.assign(info,{pollKey:r.verifyKey,tgLink:r.tgLink,emailSent:r.emailSent!==false,tg:false,email:false}));else openWait(info);return}
+  if(r.ok){store.set("lab_has_acct",1);fields.concat(["f_area","f_list"]).forEach(f=>$(f).value="");$("listWrap").classList.add("hidden");resetTerms();const info={name,grade,phone,parent,mail,code:r.code,online};openWait(info);return}
   if(r.error==="phone_exists"){setErr("f_phone","هذا الرقم مسجّل بالفعل");$("dupWa").href=waLink(`أريد إعادة تعيين كلمة المرور لحسابي. رقم الطالب: ${phone}`);$("dupBox").classList.remove("hidden")}
   else if(r.error==="list_exists")setErr("f_list","⚠️ رقم الكشف هذا مسجل لطالب آخر بالفعل، يرجى التأكد من رقمك في الكشف.");
   else if(r.error==="name_short")setErr("f_name","يرجى كتابة اسم الطالب رباعيًا بالكامل.");
@@ -1647,77 +1621,18 @@ $("regForm").addEventListener("submit",async e=>{
   else setErr("f_pass2",r.error==="network"?"تعذّر الاتصال بالخادم، حاول مرة أخرى":"تعذّر إنشاء الحساب، راجع البيانات وحاول مجددًا");
 });
 function openWait(r){
-  $("myCode").textContent=r.code;
-  $("waBtn").href=waLink(`طلب تفعيل حساب - منصة المعمل\nالاسم: ${r.name}\nالصف: ${DATA[r.grade].name} (${DATA[r.grade].short})\nهاتف الطالب: ${r.phone}\nهاتف ولي الأمر: ${r.parent}\nالبريد: ${r.mail}\nكود الطالب: ${r.code}`);
+  const g=DATA[r.grade]||{name:"",short:""};
+  $("waBtn").href=waLink(`مرحبًا، أنشأت حسابًا جديدًا في منصة المعمل وأريد تفعيله.\nالاسم: ${r.name}\nرقم الهاتف: ${r.phone}\nالصف الدراسي: ${g.name}${g.short?" ("+g.short+")":""}`,"201009069893");
   const pb=$("payBox");pb.classList.toggle("hidden",!r.online);
   if(r.online){
-    const url=waLink(`مرحبًا، لقد أنشأت حساب طالب أونلاين على منصة المعمل. الاسم: ${r.name} — الصف: ${DATA[r.grade].name} — رقم الهاتف: ${r.phone} — أرغب في تفاصيل الدفع عبر فودافون كاش لتفعيل الاشتراك.`,MASTER_WA);
+    const url=waLink(`مرحبًا، لقد أنشأت حساب طالب أونلاين على منصة المعمل. الاسم: ${r.name} — الصف: ${g.name} — رقم الهاتف: ${r.phone} — أرغب في تفاصيل الدفع عبر فودافون كاش لتفعيل الاشتراك.`,MASTER_WA);
     $("payWa").href=url;
-    show("waitScreen");
-    try{window.open(url,"_blank","noopener")}catch(e){}   /* إن حجب المتصفح النافذة يبقى الزر ظاهرًا */
-    return;
   }
   show("waitScreen");
+  try{window.scrollTo(0,0)}catch(e){}
+  if(r.online){try{window.open($("payWa").href,"_blank","noopener")}catch(e){}}   /* إن حجب المتصفح النافذة يبقى الزر ظاهرًا */
 }
-/* ===================== التحقق المزدوج (تليجرام + بريد) — استعلام تلقائي كل ثانيتين ===================== */
-let VF=null,VF_T=null,VF_BUSY=false,VF_END=0;
-const vMsg=(t,ok)=>{$("vMsg").textContent=t||"";$("vMsg").style.color=ok?"var(--ok,#4ade80)":""};
-function openVerify(o){VF=o;VF_END=Date.now()+30*60*1000;vMsg("");vRender();show("verifyScreen");vPoll(true)}
-function vRender(){
-  const o=VF||{};
-  $("vTgBtn").href=o.tgLink||("https://t.me/elmaamal_app_bot");
-  $("vTgBtn").classList.toggle("hidden",!!o.tg);$("vTgRe").classList.toggle("hidden",!!o.tg);
-  $("vTgSt").textContent=o.tg?"✅ تم تأكيد رقم الهاتف":o.tgRejected?"❌ تم إلغاء الطلب":"⏳ بانتظار التأكيد";
-  $("vEmRe").classList.toggle("hidden",!!o.email);
-  $("vEmSt").textContent=o.email?"✅ تم تأكيد البريد":o.emailRejected?"❌ تم إلغاء الطلب":"⏳ بانتظار التأكيد";
-  $("vMail").textContent=o.mail||"بريدك";
-  $("vEmTxt").classList.toggle("hidden",!!o.email);
-  if(!o.email&&o.emailSent===false)vMsg("تعذّر إرسال رسالة البريد، اضغط «إعادة إرسال رسالة البريد».");
-}
-function vPoll(first){
-  clearTimeout(VF_T);
-  if(!VF||$("verifyScreen").classList.contains("hidden"))return;
-  if(Date.now()>VF_END){vMsg("انتهت مهلة الانتظار التلقائي — اضغط «إعادة الفحص الآن» أو سجّل الدخول لاحقًا لمتابعة التأكيد.");return}
-  VF_T=setTimeout(vTick,first?700:2000);
-}
-async function vTick(){
-  if(!VF||VF_BUSY||$("verifyScreen").classList.contains("hidden"))return;
-  if(document.hidden){vPoll();return}
-  VF_BUSY=true;
-  try{
-    const r=await api("verifyStatus",{code:VF.code,pollKey:VF.pollKey,deviceId:getDeviceId()});
-    if(r&&r.ok){
-      VF.tg=!!r.tg;VF.email=!!r.email;VF.tgRejected=!!r.tgRejected;VF.emailRejected=!!r.emailRejected;vRender();
-      if(r.done){
-        const st=r.student;VF=null;
-        if(r.active&&st){saveSession(st);return}                       /* دخول فوري للمنصة */
-        if(st){openWait({name:st.name,grade:st.grade,phone:st.phone,parent:st.parent,mail:st.mail,code:st.code,online:st.area==="online"});return}
-      }
-    }else if(r){
-      const e=r.error;
-      if(e==="device_locked"){VF=null;authTab("login");show("regScreen");$("l_passErr").textContent=DEVICE_MSG;return}
-      if(e==="banned_screenshot"){VF=null;return}
-      if(e==="auth"){VF=null;authTab("login");show("regScreen");$("l_idErr").textContent="انتهت جلسة التحقق، سجّل الدخول لمتابعة تأكيد حسابك.";return}
-    }
-  }finally{VF_BUSY=false}
-  vPoll();
-}
-async function vResend(which){
-  if(!VF)return;const b=which==="tg"?$("vTgRe"):$("vEmRe");b.disabled=true;setTimeout(()=>{b.disabled=false},4000);
-  const r=await api("verifyResend",{code:VF.code,pollKey:VF.pollKey,which});
-  if(r&&r.ok){
-    if(r.tgLink)VF.tgLink=r.tgLink;
-    if(which==="tg")VF.tgRejected=false;else{VF.emailRejected=false;VF.emailSent=r.emailSent!==false}
-    VF_END=Date.now()+30*60*1000;vRender();
-    vMsg(which==="tg"?"تم إنشاء رابط جديد، اضغط زر التليجرام.":(r.emailSent===false?"تعذّر إرسال البريد الآن، حاول بعد قليل.":"تم إرسال الرسالة من جديد ✓"),which==="tg"||r.emailSent!==false);
-    vPoll(true);
-  }else vMsg(r&&r.error==="wait"?"انتظر نصف دقيقة قبل المحاولة مرة أخرى.":r&&r.error==="mail_quota"?"تعذّر الإرسال حاليًا (حد الإرسال اليومي)، تواصل مع المستر.":"تعذّر تنفيذ الطلب، حاول مرة أخرى.");
-}
-$("vTgRe").onclick=()=>vResend("tg");$("vEmRe").onclick=()=>vResend("email");
-$("vNow").onclick=()=>{if(VF){VF_END=Math.max(VF_END,Date.now()+30*60*1000);vMsg("");vPoll(true)}};
-$("backTopVerify").onclick=()=>{clearTimeout(VF_T);show("landing")};
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&VF)vPoll(true)});
-$("copyBtn").onclick=async()=>{const ok=await copyTxt($("myCode").textContent);$("copyBtn").textContent=ok?"تم النسخ ✓":"انسخه يدويًا";setTimeout(()=>$("copyBtn").textContent="نسخ الكود",1800)};
+$("toLogin").onclick=()=>{authTab("login");show("regScreen")};
 function saveSession(st){
   const s={name:st.name,phone:st.phone,parent:st.parent,mail:st.mail,grade:String(st.grade),code:st.code,dev:st.dev?1:0,avatar:safeImg(st.avatar)||safeImg(store.get(avK(st.code)))};
   store.set(K_SESS,s);store.set("lab_has_acct",1);const ok=!!store.get(K_SESS);
@@ -1731,7 +1646,7 @@ function lgFinish(r){
   if(tok){
     admSave(tok);ADMIN_PASS=tok;ROLE=r.role==="assistant"?"assistant":"dev";DEV_PROFILE=st;$("l_id").value="";$("l_pass").value="";
     if(ROLE==="assistant"){openAdmin();return}
-    devSession(tok);                          /* المطور: تُفتح لوحة المطور السريعة مباشرةً (حسابي) ومنها لوحة الإدارة الكاملة */
+    devSession(tok);                          /* المطور: تُفتح لوحة المطور السريعة مباشرةً (حسابي) ومنها لوحة تحكم المطور */
     $("welcome").classList.add("hidden");openAcc();
     return}
   if(st){$("l_id").value="";$("l_pass").value="";saveSession(st);return}
@@ -1739,8 +1654,7 @@ function lgFinish(r){
 }
 function lgError(r){
   const e=r&&r.error,a=$("actWa");
-  if(e==="not_active"){lgMsg("حسابك بانتظار تفعيل المستر.");a.href=waLink(`أريد تفعيل حسابي في منصة المعمل. الاسم: ${r.name||""} — كود الطالب: ${r.code||""}`);a.classList.remove("hidden");return}
-  if(e==="not_verified"){openVerify({name:r.name,code:r.code,pollKey:r.pollKey,tgLink:r.tgLink,tg:!!r.tg,email:!!r.email,mail:r.mailHint||"",emailSent:true,resume:true});return}
+  if(e==="not_active"){lgMsg("حسابك بانتظار التفعيل — تواصل مع الدعم الفني عبر الواتساب.");a.href=waLink(`أريد تفعيل حسابي في منصة المعمل. الاسم: ${r.name||""} — كود الطالب: ${r.code||""}`);a.classList.remove("hidden");return}
   if(e==="device_locked"){lgMsg(DEVICE_MSG);return}
   if(e==="banned_screenshot"){lgMsg(BAN_MSG);a.href=waLink(`أريد فك حظر حسابي في منصة المعمل. الاسم: ${r.name||""} — كود الطالب: ${r.code||""}`);a.textContent="تواصل مع المستر لفك الحظر 📲";a.classList.remove("hidden");return}
   if(e==="maintenance"){lgMsg("🛠️ المنصة في وضع الصيانة مؤقتًا.");return}
@@ -1987,12 +1901,13 @@ document.addEventListener("dragstart",e=>e.preventDefault());
 function renderLanding(){
   $("tPhoto").innerHTML=`<img src="${TEACHER_PHOTO||"peter.jpg"}" alt="د/ بيتر مجدي" onerror="this.outerHTML='<div class=phfb>'+logoSVG('المعمل')+'<b>د/ بيتر مجدي</b></div>'">`;
   $("tBio").textContent=TEACHER_BIO;
-  const gcHtml=[1,2,3,4].map(g=>`<div class="gc" data-g="${g}" role="button" tabindex="0">${logoSVG(DATA[g].short)}<b>${DATA[g].name}</b><span>${DATA[g].units.length} أبواب · ${DATA[g].units.reduce((n,u)=>n+u.lessons.length,0)} حصة</span></div>`).join("");
+  const CV=window.__COVERS||{};
+  const gcHtml=[1,2,3,4].map(g=>{const cv=CV[g];return `<div class="gc${cv?" hascv":""}" data-g="${g}" role="button" tabindex="0">${cv?`<div class="gc-cv"><img src="${cv}" alt="غلاف ${DATA[g].name}" draggable="false"></div>`:""}${logoSVG(DATA[g].short)}<b>${DATA[g].name}</b><span>${DATA[g].units.length} أبواب · ${DATA[g].units.reduce((n,u)=>n+u.lessons.length,0)} حصة</span></div>`}).join("");
   $("gradeCards").innerHTML=gcHtml;if($("homeGradeCards"))$("homeGradeCards").innerHTML=gcHtml;
 }
 renderLanding();
 
-/* ===================== لوحة المدرس ===================== */
+/* ===================== لوحة تحكم المطور ===================== */
 function tab(n){if(ROLE==="assistant"&&n!=="es")n="stu";[["cnt","tabCnt","tbCnt"],["stu","tabStu","tbStu"],["gr","tabGr","tbGr"],["msg","tabMsg","tbMsg"],["hon","tabHon","tbHon"],["vio","tabVio","tbVio"],["ex","tabEx","tbEx"],["es","tabEs","tbEs"],["hw","tabHw","tbHw"],["sm","tabSM","tbSM"]].forEach(([k,p,b])=>{$(p).classList.toggle("hidden",n!==k);$(b).classList.toggle("ghost",n!==k)});if(n==="cnt"){nlRefresh();exAdminLoad().then(nlRefresh)}if(n==="ex")exAdminInit();if(n==="es")esLoad();if(n==="hw")hwAdminInit();if(n==="stu")loadStudents();if(n==="gr"){if(!$("grDt").value)$("grDt").value=new Date().toISOString().slice(0,10);loadStudents().then(fillGrSel)}if(n==="msg")loadAdminMsgs();if(n==="hon"){loadAdminHon();loadStudents().then(fillHonSel)}if(n==="vio")loadVio();if(n==="sm")tmLoad()}
 $("tbCnt").onclick=()=>tab("cnt");$("tbStu").onclick=()=>tab("stu");
 const closeAdmin=()=>{try{tmStop()}catch(e){}$("tModal").classList.add("hidden");$("tLogin").classList.add("hidden");$("tTool").classList.add("hidden");$("tErr").textContent="";$("exOut").classList.add("hidden");$("exNote").textContent="";$("saveMsg").textContent="";$("stSearch").value="";$("pwPanel").classList.add("hidden");$("csvOut").classList.add("hidden");$("csvNote").textContent="";ADMIN_PASS=(CUR&&CUR.dev)?devPw():"";$("nlMsg").textContent="";$("nlErr").textContent="";ROLE="dev";applyRole();tab("cnt")};
@@ -2058,7 +1973,7 @@ function webDenied(){
   location.reload();
 }
 /* ===== sessionToken (SESSION_STRICT): يُرسل مع كل طلب عدا الدخول/التسجيل/التحقق ===== */
-const K_STOK="lab_stoken",ST_PUB=new Set(["login","register","verifyStatus","verifyResend"]),SESS_BAD=new Set(["session","bad_session","no_session","session_expired","invalid_session","session_required"]);
+const K_STOK="lab_stoken",ST_PUB=new Set(["login","register","config"]),SESS_BAD=new Set(["session","bad_session","no_session","session_expired","invalid_session","session_required"]);
 const getST=()=>{try{return sessionStorage.getItem(K_STOK)||localStorage.getItem(K_STOK)||""}catch(e){return""}};
 const setST=v=>{if(typeof v==="string"&&/^[\w.\-]{16,512}$/.test(v))try{sessionStorage.setItem(K_STOK,v);localStorage.setItem(K_STOK,v);sessionStorage.removeItem("lab_sess_kick")}catch(e){}};
 const clearST=()=>{try{sessionStorage.removeItem(K_STOK);localStorage.removeItem(K_STOK)}catch(e){}};
@@ -2067,9 +1982,120 @@ function labSess(j,action){if(!j||typeof j!=="object")return;if(j.sessionToken)s
   if(j.error&&SESS_BAD.has(j.error)&&!ST_PUB.has(action)){try{if(sessionStorage.getItem("lab_sess_kick"))return;sessionStorage.setItem("lab_sess_kick","1")}catch(e){}clearST();store.del(K_SESS);location.reload()}}
 async function api(action,data){
   if(!STUDENTS_API_URL)return{ok:false,error:"no_api"};
-  try{const r=await fetch(STUDENTS_API_URL,{method:"POST",body:labBody(action,data)});const txt=await r.text();let j;try{j=JSON.parse(txt)}catch(pe){return{ok:false,error:"bad_response"}}if(!j||typeof j!=="object")return{ok:false,error:"bad_response"};labSess(j,action);if(j&&j.error==="web_not_allowed"&&action!=="login"){webDenied();return j}if(j&&(j.error==="banned_screenshot"||j.banned===true)){try{banHit()}catch(_){}}return j}
+  try{const r=await fetch(STUDENTS_API_URL,{method:"POST",body:labBody(action,data)});const txt=await r.text();let j;try{j=JSON.parse(txt)}catch(pe){return{ok:false,error:"bad_response"}}if(!j||typeof j!=="object")return{ok:false,error:"bad_response"};labSess(j,action);try{if(j&&j.covers)setCovers(j.covers)}catch(_){}if(j&&j.error==="web_not_allowed"&&action!=="login"){webDenied();return j}if(j&&(j.error==="banned_screenshot"||j.banned===true)){try{banHit()}catch(_){}}return j}
   catch(e){return{ok:false,error:"network"}}
 }
+
+/* ===================== أغلفة الكورسات ===================== */
+const K_COV="lab_covers",COV_RE=/^data:image\/(?:jpeg|webp|png);base64,[A-Za-z0-9+\/=]+$/;
+function covClean(o){const r={};if(o&&typeof o==="object")[1,2,3,4].forEach(g=>{const v=o[g]||o[String(g)];if(typeof v==="string"&&v.length<=70000&&COV_RE.test(v))r[g]=v});return r}
+try{window.__COVERS=covClean(JSON.parse(localStorage.getItem(K_COV)||"{}"))}catch(e){window.__COVERS={}}
+function setCovers(o){
+  const n=covClean(o),a=JSON.stringify(n),b=JSON.stringify(window.__COVERS||{});
+  if(a===b)return;
+  window.__COVERS=n;try{localStorage.setItem(K_COV,a)}catch(e){}
+  try{renderLanding()}catch(e){}try{cvPreview()}catch(e){}
+}
+/* الأغلفة قبل تسجيل الدخول: طلب config عام (يُتجاهل بهدوء إن لم يدعمه الخادم) */
+(function(){try{if(STUDENTS_API_URL)api("config",{}).then(r=>{if(r&&r.covers)setCovers(r.covers)}).catch(()=>{})}catch(e){}})();
+
+/* ===== لوحة المطور: رفع/حذف الغلاف ===== */
+let CV_NEW="";
+const cvMsg=(t,ok)=>{const m=$("cvMsg");if(m){m.textContent=t||"";m.style.color=ok?"#22c55e":""}};
+function cvPreview(){
+  const g=$("cvGrade").value,cur=CV_NEW||(window.__COVERS||{})[g]||"",p=$("cvPrev");
+  if(cur){p.innerHTML="";const im=new Image();im.src=cur;im.alt="معاينة الغلاف";p.appendChild(im)}else p.textContent="لا توجد صورة غلاف لهذا الصف";
+  $("cvSave").disabled=!CV_NEW;
+}
+function cvCompress(file){
+  return new Promise((res,rej)=>{
+    const fr=new FileReader();fr.onerror=()=>rej(new Error("read"));
+    fr.onload=()=>{const im=new Image();im.onerror=()=>rej(new Error("img"));
+      im.onload=()=>{
+        const c=document.createElement("canvas"),x=c.getContext("2d");
+        let type="image/webp";try{if(c.toDataURL("image/webp").indexOf("data:image/webp")!==0)type="image/jpeg"}catch(e){type="image/jpeg"}
+        for(const W of [480,420,360,300,240,200]){
+          const w=Math.min(W,im.width),h=Math.max(1,Math.round(im.height*w/im.width));c.width=w;c.height=h;
+          x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+          for(const q of [0.6,0.5,0.4,0.3]){const d=c.toDataURL(type,q);if(d.length<35000)return res(d)}
+        }
+        rej(new Error("big"));
+      };im.src=fr.result};
+    fr.readAsDataURL(file);
+  });
+}
+$("cvPick").onclick=()=>$("cvFile").click();
+$("cvGrade").onchange=()=>{CV_NEW="";$("cvFile").value="";cvMsg("");cvPreview()};
+$("cvFile").onchange=async()=>{
+  const f=$("cvFile").files&&$("cvFile").files[0];if(!f)return;
+  if(!/^image\//.test(f.type)){cvMsg("اختر ملف صورة فقط");return}
+  cvMsg("جارٍ ضغط الصورة...");
+  try{CV_NEW=await cvCompress(f);cvMsg("✓ تم ضغط الصورة ("+CV_NEW.length.toLocaleString("en")+" حرف) — اضغط «حفظ الغلاف»",true)}
+  catch(e){CV_NEW="";cvMsg("تعذّر تجهيز الصورة، جرّب صورة أخرى")}
+  cvPreview();
+};
+async function cvSend(cover){
+  const grade=$("cvGrade").value;
+  cvMsg("جارٍ الإرسال...");$("cvSave").disabled=true;
+  const r=await api("setCourseCovers",{grade,cover,adminPass:ADMIN_PASS});
+  if(r&&r.ok){
+    const m=Object.assign({},window.__COVERS||{});
+    if(r.covers)setCovers(r.covers);else{if(cover)m[grade]=cover;else delete m[grade];setCovers(m)}
+    CV_NEW="";$("cvFile").value="";cvPreview();cvMsg(cover?"✅ تم حفظ الغلاف وظهر في الرئيسية":"🗑️ تم حذف الغلاف",true);
+  }else{
+    cvMsg(r&&r.error==="network"?"تعذّر الاتصال بالخادم":r&&(r.error==="unknown_action"||r.error==="bad_action")?"الخادم لا يدعم setCourseCovers بعد — حدّث Code.gs":"رُفض الطلب ("+((r&&r.error)||"")+")");
+    $("cvSave").disabled=!CV_NEW;
+  }
+}
+$("cvSave").onclick=()=>{if(CV_NEW)cvSend(CV_NEW)};
+$("cvDel").onclick=()=>armed($("cvDel"),()=>{CV_NEW="";cvSend("")});
+cvPreview();
+
+/* ===================== الإشعارات: صوت + شريط داخل التطبيق + (AndroidNotify / Service Worker / Notification) ===================== */
+let __lastBeep=0,__lastToast="",__lastToastAt=0;
+function labBeep(){
+  const now=Date.now();if(now-__lastBeep<1200)return;__lastBeep=now;
+  try{
+    const A=window.AudioContext||window.webkitAudioContext;
+    if(A){
+      const c=window.__labAC||(window.__labAC=new A());
+      if(c.state==="suspended"&&c.resume)c.resume();
+      [880,1175,1568].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*.17;
+        o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.16);
+        o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.18)});
+    }
+  }catch(e){}
+  try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(e){}
+}
+function labInToast(title,body){
+  try{
+    const k=String(title)+"|"+String(body),now=Date.now();
+    let e=document.getElementById("labInToast");
+    if(!e){e=document.createElement("div");e.id="labInToast";e.setAttribute("role","status");e.onclick=()=>{e.style.display="none"};document.body.appendChild(e)}
+    e.innerHTML="";const b=document.createElement("b");b.textContent=String(title||"");e.appendChild(b);
+    if(body){const sp=document.createElement("span");sp.textContent=String(body);e.appendChild(sp)}
+    e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>{e.style.display="none"},7000);
+    __lastToast=k;__lastToastAt=now;
+  }catch(err){}
+}
+function sendPlatformNotify(title,body,tag){
+  title=String(title||"");body=String(body||"");
+  /* 1) داخل التطبيق دائمًا: صوت واضح + شريط منبثق (يعمل حتى لو حظر النظام إشعارات الخلفية) */
+  labBeep();labInToast(title,body);
+  /* 2) قناة النظام: AndroidNotify ثم Service Worker ثم Notification */
+  try{
+    if(window.AndroidNotify&&typeof window.AndroidNotify.showNotification==="function"){window.AndroidNotify.showNotification(title,body);return}
+  }catch(e){}
+  try{
+    if(!("Notification" in window)||Notification.permission!=="granted")return;
+    const o={body:body,icon:"peter.jpg",badge:"peter.jpg",tag:tag||undefined,renotify:!!tag,dir:"rtl",lang:"ar"};
+    const viaSW=()=>{try{if(navigator.serviceWorker)return navigator.serviceWorker.getRegistration().then(function(reg){if(reg)return reg.showNotification(title,o);new Notification(title,o)})}catch(e2){}};
+    if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){
+      navigator.serviceWorker.getRegistration().then(function(reg){if(reg)return reg.showNotification(title,o);try{new Notification(title,o)}catch(e3){}}).catch(function(){try{new Notification(title,o)}catch(e4){}});
+    }else{try{new Notification(title,o)}catch(e5){}}
+  }catch(e){}
+}
+window.sendPlatformNotify=sendPlatformNotify;window.labNotify=sendPlatformNotify;
 function applyRole(){const a=ROLE==="assistant";
   ["tbCnt","tbGr","tbMsg","tbSM","tbHon","tbVio","tbEx","tbHw","stExport"].forEach(id=>$(id).classList.toggle("hidden",a));$("pwPanel").classList.add("hidden");$("avPanel").classList.add("hidden")}
 function openAdmin(){try{tmStart()}catch(e){}$("tModal").classList.remove("hidden");$("tLogin").classList.add("hidden");$("tTool").classList.remove("hidden");$("tErr").textContent="";renderEd();applyRole();tab(ROLE==="assistant"||STUDENTS_API_URL?"stu":"cnt")}
@@ -2264,7 +2290,7 @@ async function openRes(){
 }
 $("resBtn").onclick=openRes;$("resRef").onclick=openRes;
 
-/* لوحة المعلم: إضافة درجة */
+/* لوحة تحكم المطور: إضافة درجة */
 function fillGrSel(){
   const q=norm($("grQ").value.trim()),sel=$("grSt"),keep=sel.value;
   sel.innerHTML=ST.filter(r=>!q||norm([r.name,r.phone,r.code].join(" ")).includes(q)).map(r=>`<option value="${esc(r.code)}">${esc(r.name)} — ${esc(gShort(r.grade))}</option>`).join("");
@@ -2382,8 +2408,8 @@ function smTs(v){const s=String(v==null?"":v);if(/^\d{10,13}$/.test(s))return Nu
 function smFdt(v){if(v==null||v==="")return"";const s=String(v),t=smTs(v);if(t&&(/^\d{10,13}$/.test(s)||/^\d{4}-\d{2}-\d{2}/.test(s))){try{return new Date(t).toLocaleString("ar-EG",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"})}catch(e){}}return s}
 const smHasRep=m=>!!(m&&m.reply&&String(m.reply).trim());
 const smNew=m=>!!m&&String(m.status||"").trim()==="جديدة";
-function smToast(m,bg){let e=$("smToast");if(!e){e=document.createElement("div");e.id="smToast";e.setAttribute("role","status");e.style.cssText="position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:3000;max-width:92vw;padding:11px 20px;border-radius:14px;color:#fff;font-weight:800;font-size:.92rem;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4);cursor:pointer";e.onclick=()=>{e.style.display="none"};document.body.appendChild(e)}e.style.background=bg||"#ef4444";e.textContent=m;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>{e.style.display="none"},6000)}
-function smBeep(){try{const A=window.AudioContext||window.webkitAudioContext;if(A){const c=new A(),o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(c.destination);o.start();setTimeout(()=>{o.frequency.value=1175},140);setTimeout(()=>{try{o.stop();c.close()}catch(e){}},330)}}catch(e){}try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(e){}}
+function smToast(m,bg){let e=$("smToast");if(!e){e=document.createElement("div");e.id="smToast";e.setAttribute("role","status");e.style.cssText="position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:3000;max-width:92vw;padding:11px 20px;border-radius:14px;color:#fff;font-weight:800;font-size:.92rem;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4);cursor:pointer";e.onclick=()=>{e.style.display="none"};document.body.appendChild(e)}e.style.background=bg||"#ef4444";e.textContent=m;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>{e.style.display="none"},6000);try{const t=document.getElementById("labInToast");if(t&&Date.now()-__lastToastAt<1500){e.style.display="none"}}catch(_){}}
+function smBeep(){labBeep()}
 
 /* ---------- جهة الطالب ---------- */
 let SM_ANN=0,SM_CODE="";
@@ -2489,7 +2515,7 @@ $("tmList").addEventListener("click",e=>{const o=e.target.closest("[data-tmo]");
 $("tmList").addEventListener("input",e=>{const t=e.target.closest("[data-tmt]");if(t)SMA.drafts[t.dataset.tmt]=t.value});
 $("logoutBtn").addEventListener("click",()=>{SM_CODE="";$("smPanel").classList.add("hidden");$("smList").innerHTML=""});
 
-/* لوحة المعلم: الرسائل ولوحة الشرف */
+/* لوحة تحكم المطور: الرسائل ولوحة الشرف */
 $("tbMsg").onclick=()=>tab("msg");$("tbHon").onclick=()=>tab("hon");
 async function loadAdminMsgs(){
   const r=await api("messages",{}),L=r.ok&&r.messages?r.messages.slice().sort((a,b)=>Number(b.id)-Number(a.id)):[];
@@ -2579,7 +2605,7 @@ function kickBanned(){
   setTimeout(()=>{BAN_BUSY=false},1500);
 }
 
-/* ===================== إضافة وحذف الحصص من لوحة المعلم (addLesson / delLesson) ===================== */
+/* ===================== إضافة وحذف الحصص من لوحة تحكم المطور (addLesson / delLesson) ===================== */
 /* الجدول المنشور CSV يتأخر في التحديث بضع دقائق، لذلك تُحفظ تعديلات المعلم مؤقتًا (30 دقيقة) وتُطبَّق فوق نسخة الجدول حتى تظهر فيها */
 const NL_KEY="lab_nl_overlay",NL_TTL=30*60*1000,NL_MAX=8*1024*1024;
 let NL_OV=(()=>{try{const v=JSON.parse(localStorage.getItem(NL_KEY)),t=Date.now();
@@ -2923,7 +2949,7 @@ $("tabEs").addEventListener("click",async e=>{
   if(!r||!r.ok){er.textContent=exErrTxt(r&&r.error);return}
   ESL=ESL.filter(x=>x.id!==id);$("esMsg").style.color="#22c55e";$("esMsg").textContent=`✓ تم الحفظ — الحالة: ${r.status||""}`;esDraw()});
 
-/* ---- لوحة التحكم: «📝 إدارة الامتحانات» + قائمة الامتحان المطلوب في الحصص ---- */
+/* ---- لوحة تحكم المطور: «📝 إدارة الامتحانات» + قائمة الامتحان المطلوب في الحصص ---- */
 function nlReqOpts(g,sel,keep){
   const L=EXADM.filter(x=>String(x.grade)===String(g)),H=HWADM.filter(x=>String(x.grade)===String(g));
   let h='<option value="">بدون شرط</option>'+L.map(x=>`<option value="${esc(x.id)}"${x.id===sel?" selected":""}>${esc(x.title)}</option>`).join("")
@@ -3090,7 +3116,7 @@ async function hwReviewOpen(id){
   if(r.legacy){exShow(`<h3 style="text-align:center">🔍 مراجعة الواجب</h3><p class="note">إجاباتك القديمة لم تُحفظ لأنك سلّمت قبل هذا التحديث — هذه هي الإجابات الصحيحة:</p>`+r.review.map(v=>`<div class="exrv"><b>سؤال ${v.n}</b><div class="r">✅ الإجابة الصحيحة: ${esc(v.correctL)}</div>${v.exp?`<div class="ex"><b>💡 التفسير:</b><br>${esc(v.exp)}</div>`:""}</div>`).join("")+'<button class="btn full" id="hwX3" type="button">العودة للمحاضرات</button>');$("hwX3").onclick=exClose;return}
   if(h)h.review=r.review;showMistakes(r.review,{},exClose);fin()}
 
-/* ---- لوحة التحكم: «📚 إدارة الواجبات» ---- */
+/* ---- لوحة تحكم المطور: «📚 إدارة الواجبات» ---- */
 const hwErrTxt=c=>({denied:"رُفض الطلب، أعد تسجيل دخول المطور",network:"تعذّر الاتصال بالخادم",missing:"بيانات ناقصة: العنوان والصف والمحاضرة مطلوبة",bad_questions:"بيانات الأسئلة غير صالحة (الحد الأقصى 100 سؤال)"}[c])||("تعذّر التنفيذ"+(c?" ("+c+")":"")+" — تأكد من لصق Code.gs الجديد ونشره كإصدار جديد");
 const hwBlank=()=>({a:-1,e:""});
 function hwBusy(on,t){$("hwBusy").classList.toggle("hidden",!on);$("hwBusyTxt").textContent=t||"";["hwSave","hwGen","hwAddQ"].forEach(i=>$(i).disabled=on)}
@@ -3485,6 +3511,26 @@ html[data-theme=light] .oh-mol *{stroke:#4f46e5}html[data-theme=light] .oh-mol g
 #instGo{background:#fff;color:#4338ca}#instX{background:rgba(255,255,255,.22);color:#fff;padding:7px 12px!important}
 .ntfBtn{border:1px solid var(--gold);background:rgba(var(--gold-rgb),.12);color:var(--gold);border-radius:99px;padding:8px 14px;font:inherit;font-weight:800;font-size:.85rem;cursor:pointer}
 .ntfBtn.hidden{display:none}
+/* ===== شاشة نجاح التسجيل + الدعم الفني ===== */
+.okScr{text-align:center;padding:6px 2px}
+.okIc{font-size:60px;line-height:1;margin:6px 0 4px;filter:drop-shadow(0 6px 14px rgba(34,197,94,.45))}
+.okTxt{line-height:2.1;font-weight:700;margin:10px 0 16px}
+.okWa{display:block;padding:15px 12px;font-size:1.05rem;font-weight:800;background:linear-gradient(135deg,#16a34a,#22c55e)!important;color:#fff!important;border:0;box-shadow:0 10px 26px rgba(34,197,94,.38);text-align:center;text-decoration:none}
+/* ===== صور أغلفة الكورسات ===== */
+.gc{overflow:hidden}
+.gc .gc-cv{margin:-16px -16px 12px;aspect-ratio:16/9;overflow:hidden;background:rgba(var(--gold-rgb),.08);border-bottom:1px solid var(--line)}
+.gc .gc-cv img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none;user-select:none}
+.gc.hascv svg{display:none}
+.cvBox{border:1px dashed var(--line);border-radius:12px;padding:10px;margin-top:8px}
+.cvPrev{width:100%;max-width:320px;aspect-ratio:16/9;border-radius:10px;border:1px solid var(--line);background:rgba(127,127,127,.12);display:flex;align-items:center;justify-content:center;overflow:hidden;margin:8px auto;color:var(--mut);font-size:.85rem}
+.cvPrev img{width:100%;height:100%;object-fit:cover;display:block}
+/* ===== شريط التنبيه داخل التطبيق ===== */
+#labInToast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483000;width:min(94vw,440px);display:none;cursor:pointer;color:#fff;background:linear-gradient(135deg,#4F46E5,#7C3AED);border-radius:16px;padding:12px 16px;box-shadow:0 14px 36px rgba(0,0,0,.45);text-align:right;direction:rtl;animation:labTin .35s ease}
+#labInToast b{display:block;font-size:.98rem;margin-bottom:2px}
+#labInToast span{display:block;font-size:.86rem;opacity:.95;line-height:1.7}
+@keyframes labTin{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translate(-50%,0)}}
+.ntfBtn.on{background:rgba(34,197,94,.14);border-color:#22c55e;color:#22c55e}
+
 </style>
 <script>
 if(window.__LAB_LOCK__)throw new Error("lab-locked");
@@ -3554,22 +3600,44 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;showBar
 addEventListener("appinstalled",()=>{const b=document.getElementById("instBar");if(b)b.remove()});
 addEventListener("load",()=>setTimeout(showBar,1500));
 
-/* ---- زر تفعيل الإشعارات ---- */
+/* ---- زر تفعيل الإشعارات الفورية ---- */
 const supported=()=>"Notification" in window;
-function refreshBtns(){document.querySelectorAll(".ntfBtn").forEach(b=>b.classList.toggle("hidden",!supported()||Notification.permission==="granted"||Notification.permission==="denied"))}
-async function askPerm(){
-  if(!supported()){alert("متصفحك لا يدعم الإشعارات.");return}
-  let r=Notification.permission;if(r==="default")r=await Notification.requestPermission();
-  refreshBtns();
-  if(r==="granted")sendPlatformNotify("🔔 تم تفعيل إشعارات منصة المعمل","هيوصلك كل جديد فورًا 🧪","lab-welcome");
-  else if(r==="denied")alert("الإشعارات محظورة من إعدادات المتصفح. فعّلها من إعدادات الموقع ثم أعد المحاولة.");
+function refreshBtns(){
+  const g=supported()&&Notification.permission==="granted";
+  document.querySelectorAll(".ntfBtn").forEach(b=>{b.classList.remove("hidden");b.classList.toggle("on",g);b.textContent=g?"🔔 الإشعارات الفورية مفعّلة ✓ (اضغط للاختبار)":"🔔 تفعيل الإشعارات الفورية"})
 }
-function mkBtn(){const b=document.createElement("button");b.type="button";b.className="ntfBtn";b.textContent="🔔 تفعيل إشعارات الهاتف";b.onclick=askPerm;return b}
+async function labRegisterSW(){
+  if(!("serviceWorker" in navigator))return null;
+  try{return await navigator.serviceWorker.register("sw.js")}catch(e){return null}
+}
+async function askPerm(){
+  /* تهيئة الصوت داخل لمسة المستخدم (متطلب المتصفحات) */
+  try{const A=window.AudioContext||window.webkitAudioContext;if(A){window.__labAC=window.__labAC||new A();if(window.__labAC.resume)window.__labAC.resume()}}catch(e){}
+  let r="unsupported";
+  if(supported()){
+    r=Notification.permission;
+    if(r==="default"){try{r=await Notification.requestPermission()}catch(e){r=Notification.permission}}
+  }
+  const sw=await labRegisterSW();
+  refreshBtns();
+  if(r==="granted"){
+    /* إشعار تجريبي: صوت + شريط داخل التطبيق + إشعار النظام */
+    sendPlatformNotify("🔔 تم تفعيل إشعارات منصة المعمل"+(sw?"":" (داخل التطبيق)"),"هذا إشعار تجريبي — هيوصلك كل جديد فورًا 🧪","lab-welcome");
+  }else if(r==="denied"){
+    labBeep();labInToast("🔕 الإشعارات محظورة","فعّلها من إعدادات الموقع أو التطبيق في هاتفك ثم أعد المحاولة. التنبيهات داخل المنصة (صوت + شريط) تعمل بالفعل.");
+  }else{
+    labBeep();labInToast("🔔 تنبيهات داخل المنصة مفعّلة","متصفحك لا يدعم إشعارات النظام، وستصلك التنبيهات بالصوت والشريط داخل المنصة.");
+  }
+}
+function mkBtn(){const b=document.createElement("button");b.type="button";b.className="ntfBtn";b.textContent="🔔 تفعيل الإشعارات الفورية";b.onclick=askPerm;return b}
 function placeBtns(){
   [".nb-left",".sb-l","#accScreen .card"].forEach(sel=>{const h=document.querySelector(sel);if(h&&!h.querySelector(".ntfBtn")){const b=mkBtn();if(sel==="#accScreen .card"){b.style.margin="8px 0";h.insertBefore(b,h.firstChild)}else h.appendChild(b)}});
+  /* لوحة تحكم المطور السريعة + شريط لوحة تحكم المطور الكاملة */
+  const dv=document.querySelector("#devPanel h3");if(dv&&!document.querySelector("#devPanel .ntfBtn")){const b=mkBtn();b.style.margin="8px 0";dv.insertAdjacentElement("afterend",b)}
+  const ab=document.querySelector(".admbar span");if(ab&&!ab.querySelector(".ntfBtn")){const b=mkBtn();b.style.marginLeft="6px";ab.insertBefore(b,ab.firstChild)}
   refreshBtns();
 }
-addEventListener("DOMContentLoaded",placeBtns);addEventListener("load",placeBtns);setInterval(placeBtns,4000);
+addEventListener("DOMContentLoaded",placeBtns);addEventListener("load",()=>{placeBtns();if(supported()&&Notification.permission==="granted")labRegisterSW()});setInterval(placeBtns,4000);
 
 /* ---- إطلاق إشعار حقيقي (عبر الـ Service Worker ليظهر في شريط الإشعارات) ---- */
 window.labNotify=sendPlatformNotify;
@@ -3612,9 +3680,9 @@ addEventListener("load",()=>{
 <style id="labV6Css">
 .nb-links,#stSupport,#stForum,#accBtn,#resBtn{display:none!important}
 body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input,textarea{-webkit-user-select:text;user-select:text}
-body:not([data-scr=regScreen]):not([data-scr=waitScreen]):not([data-scr=verifyScreen]){padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+body:not([data-scr=regScreen]):not([data-scr=waitScreen]){padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 .bnav{position:fixed;inset:auto 0 0 0;z-index:40;display:flex;justify-content:space-around;gap:2px;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(var(--card-rgb),.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:0 -8px 28px rgba(8,5,30,.35)}
-body[data-scr=regScreen] .bnav,body[data-scr=waitScreen] .bnav,body[data-scr=verifyScreen] .bnav{display:none}
+body[data-scr=regScreen] .bnav,body[data-scr=waitScreen] .bnav{display:none}
 .bnav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;border:0;border-radius:14px;background:none;color:var(--mut);font:inherit;font-weight:700;font-size:.68rem;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .2s,background .2s}
 .bnav button i{font-style:normal;font-size:1.25rem;line-height:1;width:44px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:15px;transition:background .25s}
 .bnav button.on{color:var(--gold)}.bnav button.on i{background:rgba(var(--gold-rgb),.18)}
